@@ -1,4 +1,4 @@
-"use cleint"; 
+"use client"; 
 
 export default function Home() {return(
     <main
