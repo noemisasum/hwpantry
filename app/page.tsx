@@ -1,9 +1,62 @@
-"use client"; 
+"use client";
+
+import { useMemo, useState } from "react";
+
+type Msg = {
+  role: "assistant" | "user";
+  text: string;
+};
 
 export default function Home() {
-  const logoUrl =
-    "https://www.hwtech.hk/wp-content/uploads/2019/04/HW-Technology_Logo_V.png";
-    return(
+  const [input, setInput] = useState("");
+  const [msgs, setMsgs] = useState<Msg[]>([
+    {
+      role: "assistant",
+      text:
+        "Hi — I’m HW Pantry.\n\nTell me what you want to buy. HKTVMall-only.\n" +
+        "• Paste a HKTVMall link, or\n• Type an item and I’ll suggest matching products (1–5) to confirm.",
+    },
+  ]);
+
+  const canSend = useMemo(() => input.trim().length > 0, [input]);
+
+  function send() {
+    const text = input.trim();
+    if (!text) return;
+
+    setMsgs((m) => [...m, { role: "user", text }]);
+    setInput("");
+
+    // MVP: local “bot” logic stub (no backend yet)
+    setTimeout(() => {
+      const lower = text.toLowerCase();
+
+      if (lower.includes("http") && lower.includes("hktvmall.com")) {
+        setMsgs((m) => [
+          ...m,
+          {
+            role: "assistant",
+            text:
+              "Got the HKTVMall link. Next step: I’ll verify availability and ask you for quantity.\n\n(Verification API coming next.)",
+          },
+        ]);
+        return;
+      }
+
+      setMsgs((m) => [
+        ...m,
+        {
+          role: "assistant",
+          text:
+            "Okay. To keep this HKTVMall-only, I need to match that to a product.\n\n" +
+            "Reply with either:\n" +
+            "1) a HKTVMall product link, or\n" +
+            "2) I can search HKTVMall and give you 5 options to pick from (coming next).",
+        },
+      ]);
+    }, 350);
+  }
+  return(
     <main
       style={{
         minHeight: "100vh",
@@ -19,41 +72,27 @@ export default function Home() {
           'ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"',
       }}
     >
-      <div style={{ width: "100%", maxWidth: 980, marginTop: 36 }}>
-        <header
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 14,
-            marginBottom: 18,
-          }}
-        >
+      <div style={{ width: "100%", maxWidth: 980, marginTop: 28 }}>
+        <header style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
           <div
             style={{
-              width: 44,
-              height: 44,
+              width: 42,
+              height: 42,
               borderRadius: 14,
               background: "rgba(255,255,255,0.06)",
               border: "1px solid rgba(255,255,255,0.10)",
               display: "grid",
               placeItems: "center",
-              overflow: "hidden",
+              fontWeight: 900,
+              letterSpacing: 0.5,
             }}
           >
-            {/* Using remote logo for now; we can move it into /public later */}
-            <img
-              src={logoUrl}
-              alt="HWTech"
-              style={{ width: 40, height: 40, objectFit: "contain" }}
-            />
+            HW
           </div>
-
           <div style={{ lineHeight: 1.1 }}>
-            <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: 0.2 }}>
-              HW Pantry
-            </div>
+            <div style={{ fontSize: 18, fontWeight: 900 }}>HW Pantry</div>
             <div style={{ fontSize: 13, color: "rgba(234,241,255,0.70)" }}>
-              HKTVMall-only orders · Monthly cutoff by HK working days
+              HKTVMall-only pantry orders · Monthly cutoff by HK working days
             </div>
           </div>
         </header>
@@ -61,114 +100,147 @@ export default function Home() {
         <section
           style={{
             borderRadius: 20,
-            padding: 22,
             background: "rgba(255,255,255,0.06)",
             border: "1px solid rgba(255,255,255,0.10)",
             boxShadow: "0 26px 70px rgba(0,0,0,0.55)",
-            backdropFilter: "blur(10px)",
+            overflow: "hidden",
           }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
-            <div>
-              <h1 style={{ margin: 0, fontSize: 34, lineHeight: 1.12 }}>
-                Pantry orders, the clean way.
-              </h1>
-              <p style={{ marginTop: 10, marginBottom: 0, color: "rgba(234,241,255,0.78)" }}>
-                Type an item and we’ll suggest HKTVMall matches. You confirm by selecting 1–5.
-              </p>
-            </div>
-
-            <div
-              style={{
-                padding: "10px 12px",
-                borderRadius: 16,
-                border: "1px solid rgba(34,227,135,0.28)",
-                background:
-                  "linear-gradient(180deg, rgba(34,227,135,0.12), rgba(46,150,219,0.06))",
-                color: "rgba(234,241,255,0.85)",
-                fontSize: 13,
-                height: "fit-content",
-              }}
-            >
-              Status: <b>Live</b> (MVP)
-              <div style={{ marginTop: 6, color: "rgba(234,241,255,0.65)" }}>
-                Sheets + monthly close: next step
-              </div>
-            </div>
-          </div>
-
           <div
             style={{
-              marginTop: 18,
-              display: "grid",
-              gridTemplateColumns: "1fr auto",
-              gap: 10,
+              padding: "14px 16px",
+              borderBottom: "1px solid rgba(255,255,255,0.10)",
+              display: "flex",
+              justifyContent: "space-between",
               alignItems: "center",
+              gap: 12,
+              background:
+                "linear-gradient(180deg, rgba(34,227,135,0.10), rgba(46,150,219,0.04))",
             }}
           >
-            <input
-              placeholder='Try: "gummy bears", "oat milk 1L x 2", or paste a HKTVMall link'
-              style={{
-                width: "100%",
-                padding: "14px 14px",
-                borderRadius: 14,
-                border: "1px solid rgba(255,255,255,0.14)",
-                background: "rgba(5,8,20,0.65)",
-                color: "#EAF1FF",
-                outline: "none",
-                fontSize: 14,
-              }}/>
+            <div style={{ fontSize: 13, color: "rgba(234,241,255,0.80)" }}>
+              Chat
+              <span style={{ marginLeft: 10, color: "rgba(234,241,255,0.55)" }}>
+                (MVP — search + Sheets coming next)
+              </span>
+            </div>
 
-            {/* No onClick yet (keeps build/server rendering happy) */}
             <a
               href="https://www.hktvmall.com/hktv/en/search_a"
               target="_blank"
               rel="noreferrer"
               style={{
-                padding: "14px 16px",
-                borderRadius: 14,
-                border: "1px solid rgba(34,227,135,0.40)",
-                background:
-                  "linear-gradient(180deg, rgba(34,227,135,0.95), rgba(34,227,135,0.70))",
-                color: "#04110B",
-                fontWeight: 800,
+                fontSize: 12,
+                color: "rgba(234,241,255,0.75)",
                 textDecoration: "none",
-                whiteSpace: "nowrap",
-                boxShadow: "0 14px 40px rgba(34,227,135,0.18)",
+                border: "1px solid rgba(255,255,255,0.12)",
+                padding: "7px 10px",
+                borderRadius: 999,
+                background: "rgba(255,255,255,0.04)",
               }}
             >
-              Search HKTVMall
+              Open HKTVMall
             </a>
           </div>
 
-          <div style={{ marginTop: 16, display: "flex", gap: 10, flexWrap: "wrap", fontSize: 13 }}>
-            {[
-              "Rule: must match an HKTVMall product",
-              "Confirm by selecting 1–5",
-              "Monthly close: last HK working day 23:59",
-            ].map((t) => (
-              <span
-                key={t}
+          <div style={{ padding: 16 }}>
+            <div
+              style={{
+                height: "55vh",
+                minHeight: 380,
+                overflow: "auto",
+                display: "flex",
+                flexDirection: "column",
+                gap: 10,
+                paddingRight: 6,
+              }}
+            >
+              {msgs.map((m, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    display: "flex",
+                    justifyContent: m.role === "user" ? "flex-end" : "flex-start",
+                  }}
+                >
+                  <div
+                    style={{
+                      maxWidth: "78%",
+                      whiteSpace: "pre-wrap",
+                      padding: "10px 12px",
+                      borderRadius: 14,
+                      border: "1px solid rgba(255,255,255,0.12)",
+                      background:m.role === "user"
+                          ? "linear-gradient(180deg, rgba(34,227,135,0.95), rgba(34,227,135,0.70))"
+                          : "rgba(5,8,20,0.65)",
+                      color: m.role === "user" ? "#04110B" : "#EAF1FF",
+                      boxShadow:
+                        m.role === "user"
+                          ? "0 14px 40px rgba(34,227,135,0.18)"
+                          : "0 18px 40px rgba(0,0,0,0.30)",
+                    }}
+                  >
+                    {m.text}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div
+              style={{
+                marginTop: 12,
+                display: "grid",
+                gridTemplateColumns: "1fr auto",
+                gap: 10,
+                alignItems: "center",
+              }}
+            >
+              <input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") send();
+                }}
+                placeholder='Type an item (e.g. "gummy bears") or paste HKTVMall link…'
                 style={{
-                  padding: "7px 10px",
-                  borderRadius: 999,
-                  border: "1px solid rgba(255,255,255,0.12)",
-                  background: "rgba(255,255,255,0.04)",
-                  color: "rgba(234,241,255,0.72)",
+                  width: "100%",
+                  padding: "14px 14px",
+                  borderRadius: 14,
+                  border: "1px solid rgba(255,255,255,0.14)",
+                  background: "rgba(5,8,20,0.65)",
+                  color: "#EAF1FF",
+                  outline: "none",
+                  fontSize: 14,
+                }}
+              />
+
+              <button
+                type="button"
+                disabled={!canSend}
+                onClick={send}
+                style={{
+                  padding: "14px 16px",
+                  borderRadius: 14,
+                  border: "1px solid rgba(34,227,135,0.40)",
+                  background: canSend
+                    ? "linear-gradient(180deg, rgba(34,227,135,0.95), rgba(34,227,135,0.70))"
+                    : "rgba(255,255,255,0.06)",
+                  color: canSend ? "#04110B" : "rgba(234,241,255,0.55)",
+                  fontWeight: 900,
+                  cursor: canSend ? "pointer" : "not-allowed",
+                  whiteSpace: "nowrap",
                 }}
               >
-                {t}
-              </span>
-            ))}
+                Send
+              </button>
+            </div>
+
+            <div style={{ marginTop: 10, fontSize: 12, color: "rgba(234,241,255,0.55)" }}>
+              Tip: the bot will eventually require a HKTVMall product match before it records an order.
+            </div>
           </div>
         </section>
-
-        <footer style={{ marginTop: 14, color: "rgba(234,241,255,0.55)", fontSize: 12 }}>
-          © {new Date().getFullYear()} HW Pantry · Powered by Vercel
-        </footer>
       </div>
     </main>
   );
 }
-
-    
