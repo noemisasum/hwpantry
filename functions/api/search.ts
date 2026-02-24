@@ -1,4 +1,4 @@
-export const onRequestPost: PagesFunction = async (context) => {
+export const onRequestPost = async (context: any) => {
   const { request, env } = context;
 
   const MAC_API_BASE_URL = (env as any).MAC_API_BASE_URL as string | undefined;

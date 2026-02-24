@@ -1,4 +1,4 @@
-export const onRequestGet: PagesFunction = async (context) => {
+export const onRequestGet = async (context: any) => {
   const { env } = context;
   const MAC_API_BASE_URL = (env as any).MAC_API_BASE_URL as string | undefined;
   const hasToken = Boolean((env as any).MAC_API_TOKEN);
