@@ -25,6 +25,7 @@
     "tailwindcss": "^4",
     "typescript": "^5",
     "vercel": "47.0.4",
+    "workerd": "1.20260302.0",
     "wrangler": "4.68.0"
   }
 }
