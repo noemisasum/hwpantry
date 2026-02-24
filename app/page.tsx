@@ -20,41 +20,33 @@ export default function Home() {
 
   const canSend = useMemo(() => input.trim().length > 0, [input]);
 
-  function send() {
+  async function send() {
     const text = input.trim();
     if (!text) return;
 
     setMsgs((m) => [...m, { role: "user", text }]);
     setInput("");
 
-    // MVP: local “bot” logic stub (no backend yet)
-    setTimeout(() => {
-      const lower = text.toLowerCase();
+    // Proxy to backend (Mac) via Cloudflare Pages Function
+    try {
+      const r = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ message: text }),
+      });
 
-      if (lower.includes("http") && lower.includes("hktvmall.com")) {
-        setMsgs((m) => [
-          ...m,
-          {
-            role: "assistant",
-            text:
-              "Got the HKTVMall link. Next step: I’ll verify availability and ask you for quantity.\n\n(Verification API coming next.)",
-          },
-        ]);
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        const detail = (j && (j.error || j.detail)) ? `\n\n(${j.error || j.detail})` : "";
+        setMsgs((m) => [...m, { role: "assistant", text: `Server error.${detail}` }]);
         return;
       }
 
-      setMsgs((m) => [
-        ...m,
-        {
-          role: "assistant",
-          text:
-            "Okay. To keep this HKTVMall-only, I need to match that to a product.\n\n" +
-            "Reply with either:\n" +
-            "1) a HKTVMall product link, or\n" +
-            "2) I can search HKTVMall and give you 5 options to pick from (coming next).",
-        },
-      ]);
-    }, 350);
+      const reply = typeof j?.reply === "string" ? j.reply : "OK.";
+      setMsgs((m) => [...m, { role: "assistant", text: reply }]);
+    } catch (e: any) {
+      setMsgs((m) => [...m, { role: "assistant", text: `Network error. (${String(e?.message || e)})` }]);
+    }
   }
   return(
     <main
