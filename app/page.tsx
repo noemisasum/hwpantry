@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 type Msg = {
   role: "assistant" | "user";
@@ -9,6 +9,7 @@ type Msg = {
 
 export default function Home() {
   const [input, setInput] = useState("");
+  const [isThinking, setIsThinking] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([
     {
       role: "assistant",
@@ -18,16 +19,27 @@ export default function Home() {
     },
   ]);
 
-  const canSend = useMemo(() => input.trim().length > 0, [input]);
+  const canSend = useMemo(() => input.trim().length > 0 && !isThinking, [input, isThinking]);
+
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, [msgs, isThinking]);
 
   async function send() {
     const text = input.trim();
-    if (!text) return;
+    if (!text || isThinking) return;
 
     setMsgs((m) => [...m, { role: "user", text }]);
     setInput("");
+    setIsThinking(true);
 
-    // Proxy to backend (Mac) via Cloudflare Pages Function
+    // Insert a temporary typing bubble
+    const typing: Msg = { role: "assistant", text: "__TYPING__" };
+    setMsgs((m) => [...m, typing]);
+
     try {
       const r = await fetch("/api/chat", {
         method: "POST",
@@ -37,16 +49,33 @@ export default function Home() {
 
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
-        const detail = (j && (j.error || j.detail)) ? `\n\n(${j.error || j.detail})` : "";
-        setMsgs((m) => [...m, { role: "assistant", text: `Server error.${detail}` }]);
+        const detail = j && (j.error || j.detail) ? `\n\n(${j.error || j.detail})` : "";
+        setMsgs((m) => {
+          const mm = [...m];
+          if (mm.length && mm[mm.length - 1].text === "__TYPING__") mm.pop();
+          mm.push({ role: "assistant", text: `Server error.${detail}` });
+          return mm;
+        });
         return;
       }
 
       const reply = typeof j?.reply === "string" ? j.reply : "OK.";
-      setMsgs((m) => [...m, { role: "assistant", text: reply }]);
+      setMsgs((m) => {
+        const mm = [...m];
+        if (mm.length && mm[mm.length - 1].text === "__TYPING__") mm.pop();
+        mm.push({ role: "assistant", text: reply });
+        return mm;
+      });
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);
-      setMsgs((m) => [...m, { role: "assistant", text: `Network error. (${msg})` }]);
+      setMsgs((m) => {
+        const mm = [...m];
+        if (mm.length && mm[mm.length - 1].text === "__TYPING__") mm.pop();
+        mm.push({ role: "assistant", text: `Network error. (${msg})` });
+        return mm;
+      });
+    } finally {
+      setIsThinking(false);
     }
   }
   return(
@@ -138,6 +167,8 @@ export default function Home() {
 
           <div style={{ padding: 16 }}>
             <div
+              ref={scrollRef}
+              className="hp-scroll"
               style={{
                 height: "55vh",
                 minHeight: 380,
@@ -173,7 +204,15 @@ export default function Home() {
                           : "0 18px 40px rgba(0,0,0,0.30)",
                     }}
                   >
-                    {m.text}
+                    {m.text === "__TYPING__" ? (
+                      <span className="hp-typing" aria-label="Thinking">
+                        <span />
+                        <span />
+                        <span />
+                      </span>
+                    ) : (
+                      m.text
+                    )}
                   </div>
                 </div>
               ))}

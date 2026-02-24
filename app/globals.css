@@ -24,3 +24,53 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* HW Pantry chat scroll container */
+.hp-scroll {
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: rgba(234, 241, 255, 0.28) transparent;
+}
+
+.hp-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+
+.hp-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.hp-scroll::-webkit-scrollbar-thumb {
+  background: rgba(234, 241, 255, 0.18);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+
+.hp-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(234, 241, 255, 0.28);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+
+@keyframes hpDots {
+  0% { opacity: .25; }
+  20% { opacity: 1; }
+  100% { opacity: .25; }
+}
+
+.hp-typing {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.hp-typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(234, 241, 255, 0.75);
+  animation: hpDots 1.1s infinite ease-in-out;
+}
+
+.hp-typing span:nth-child(2) { animation-delay: .15s; }
+.hp-typing span:nth-child(3) { animation-delay: .3s; }
