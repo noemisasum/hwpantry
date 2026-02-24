@@ -44,8 +44,9 @@ export default function Home() {
 
       const reply = typeof j?.reply === "string" ? j.reply : "OK.";
       setMsgs((m) => [...m, { role: "assistant", text: reply }]);
-    } catch (e: any) {
-      setMsgs((m) => [...m, { role: "assistant", text: `Network error. (${String(e?.message || e)})` }]);
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setMsgs((m) => [...m, { role: "assistant", text: `Network error. (${msg})` }]);
     }
   }
   return(
