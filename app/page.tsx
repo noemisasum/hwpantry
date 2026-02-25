@@ -7,6 +7,28 @@ type Msg = {
   text: string;
 };
 
+function renderWithLinks(text: string) {
+  // Basic URL linkifier (http/https). Keeps everything else as plain text.
+  const re = /(https?:\/\/[^\s)\]]+)/g;
+  const parts = text.split(re);
+  return parts.map((part, i) => {
+    if (re.test(part)) {
+      return (
+        <a
+          key={i}
+          href={part}
+          target="_blank"
+          rel="noreferrer"
+          style={{ color: "rgba(34,227,135,0.95)", textDecoration: "underline" }}
+        >
+          {part}
+        </a>
+      );
+    }
+    return <span key={i}>{part}</span>;
+  });
+}
+
 export default function Home() {
   const [input, setInput] = useState("");
   const [isThinking, setIsThinking] = useState(false);
@@ -235,7 +257,7 @@ export default function Home() {
                         </span>
                       </span>
                     ) : (
-                      m.text
+                      renderWithLinks(m.text)
                     )}
                   </div>
                 </div>
