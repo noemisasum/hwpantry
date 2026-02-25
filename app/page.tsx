@@ -7,6 +7,20 @@ type Msg = {
   text: string;
 };
 
+const theme = {
+  bg: "#F3F4F6", // light gray
+  card: "#FFFFFF",
+  cardTint: "rgba(255,255,255,0.92)",
+  border: "rgba(17,24,39,0.10)",
+  text: "#111827",
+  subtext: "rgba(17,24,39,0.62)",
+  muted: "rgba(17,24,39,0.45)",
+  assistantBubble: "rgba(243,244,246,0.95)",
+  userGradA: "rgba(249,115,22,0.95)", // orange
+  userGradB: "rgba(249,115,22,0.75)",
+  accent: "#F97316",
+};
+
 export default function Home() {
   const [input, setInput] = useState("");
   const [isThinking, setIsThinking] = useState(false);
@@ -83,10 +97,10 @@ export default function Home() {
       style={{
         minHeight: "100vh",
         background:
-          "radial-gradient(900px 520px at 18% 12%, rgba(34,227,135,0.22), transparent 60%)," +
-          "radial-gradient(900px 520px at 88% 18%, rgba(46,150,219,0.20), transparent 58%)," +
-          "linear-gradient(180deg, #050814 0%, #070A18 45%, #060714 100%)",
-        color: "#EAF1FF",
+          "radial-gradient(900px 520px at 18% 12%, rgba(249,115,22,0.10), transparent 60%)," +
+          "radial-gradient(900px 520px at 88% 18%, rgba(17,24,39,0.08), transparent 58%)," +
+          `linear-gradient(180deg, ${theme.bg} 0%, #FFFFFF 100%)`,
+        color: theme.text,
         display: "flex",
         justifyContent: "center",
         padding: 24,
@@ -101,8 +115,8 @@ export default function Home() {
               width: 42,
               height: 42,
               borderRadius: 14,
-              background: "rgba(255,255,255,0.06)",
-              border: "1px solid rgba(255,255,255,0.10)",
+              background: "rgba(17,24,39,0.06)",
+              border: `1px solid ${theme.border}`,
               display: "grid",
               placeItems: "center",
               fontWeight: 900,
@@ -113,7 +127,7 @@ export default function Home() {
           </div>
           <div style={{ lineHeight: 1.1 }}>
             <div style={{ fontSize: 18, fontWeight: 900 }}>HW Pantry</div>
-            <div style={{ fontSize: 13, color: "rgba(234,241,255,0.70)" }}>
+            <div style={{ fontSize: 13, color: theme.subtext }}>
               HKTVMall-only pantry orders · Monthly cutoff by HK working days
             </div>
           </div>
@@ -122,27 +136,27 @@ export default function Home() {
         <section
           style={{
             borderRadius: 20,
-            background: "rgba(255,255,255,0.06)",
-            border: "1px solid rgba(255,255,255,0.10)",
-            boxShadow: "0 26px 70px rgba(0,0,0,0.55)",
+            background: theme.cardTint,
+            border: `1px solid ${theme.border}`,
+            boxShadow: "0 22px 60px rgba(17,24,39,0.10)",
             overflow: "hidden",
           }}
         >
           <div
             style={{
               padding: "14px 16px",
-              borderBottom: "1px solid rgba(255,255,255,0.10)",
+              borderBottom: `1px solid ${theme.border}`,
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
               gap: 12,
               background:
-                "linear-gradient(180deg, rgba(34,227,135,0.10), rgba(46,150,219,0.04))",
+                "linear-gradient(180deg, rgba(249,115,22,0.10), rgba(17,24,39,0.03))",
             }}
           >
-            <div style={{ fontSize: 13, color: "rgba(234,241,255,0.80)" }}>
+            <div style={{ fontSize: 13, color: "rgba(17,24,39,0.80)" }}>
               Chat
-              <span style={{ marginLeft: 10, color: "rgba(234,241,255,0.55)" }}>
+              <span style={{ marginLeft: 10, color: theme.muted }}>
                 (MVP — search + Sheets coming next)
               </span>
             </div>
@@ -153,12 +167,12 @@ export default function Home() {
               rel="noreferrer"
               style={{
                 fontSize: 12,
-                color: "rgba(234,241,255,0.75)",
+                color: "rgba(17,24,39,0.72)",
                 textDecoration: "none",
-                border: "1px solid rgba(255,255,255,0.12)",
+                border: `1px solid ${theme.border}`,
                 padding: "7px 10px",
                 borderRadius: 999,
-                background: "rgba(255,255,255,0.04)",
+                background: "rgba(255,255,255,0.70)",
               }}
             >
               Open HKTVMall
@@ -193,15 +207,16 @@ export default function Home() {
                       whiteSpace: "pre-wrap",
                       padding: "10px 12px",
                       borderRadius: 14,
-                      border: "1px solid rgba(255,255,255,0.12)",
-                      background:m.role === "user"
-                          ? "linear-gradient(180deg, rgba(34,227,135,0.95), rgba(34,227,135,0.70))"
-                          : "rgba(5,8,20,0.65)",
-                      color: m.role === "user" ? "#04110B" : "#EAF1FF",
+                      border: `1px solid ${theme.border}`,
+                      background:
+                        m.role === "user"
+                          ? `linear-gradient(180deg, ${theme.userGradA}, ${theme.userGradB})`
+                          : theme.assistantBubble,
+                      color: m.role === "user" ? "#1F2937" : theme.text,
                       boxShadow:
                         m.role === "user"
-                          ? "0 14px 40px rgba(34,227,135,0.18)"
-                          : "0 18px 40px rgba(0,0,0,0.30)",
+                          ? "0 14px 40px rgba(249,115,22,0.16)"
+                          : "0 12px 28px rgba(17,24,39,0.10)",
                     }}
                   >
                     {m.text === "__TYPING__" ? (
@@ -239,8 +254,8 @@ export default function Home() {
                   padding: "14px 14px",
                   borderRadius: 14,
                   border: "1px solid rgba(255,255,255,0.14)",
-                  background: "rgba(5,8,20,0.65)",
-                  color: "#EAF1FF",
+                  background: "rgba(255,255,255,0.92)",
+                  color: theme.text,
                   outline: "none",
                   fontSize: 14,
                 }}
@@ -253,11 +268,11 @@ export default function Home() {
                 style={{
                   padding: "14px 16px",
                   borderRadius: 14,
-                  border: "1px solid rgba(34,227,135,0.40)",
+                  border: canSend ? `1px solid rgba(249,115,22,0.55)` : `1px solid ${theme.border}`,
                   background: canSend
-                    ? "linear-gradient(180deg, rgba(34,227,135,0.95), rgba(34,227,135,0.70))"
-                    : "rgba(255,255,255,0.06)",
-                  color: canSend ? "#04110B" : "rgba(234,241,255,0.55)",
+                    ? `linear-gradient(180deg, ${theme.userGradA}, ${theme.userGradB})`
+                    : "rgba(255,255,255,0.70)",
+                  color: canSend ? "#1F2937" : theme.muted,
                   fontWeight: 900,
                   cursor: canSend ? "pointer" : "not-allowed",
                   whiteSpace: "nowrap",
@@ -267,7 +282,7 @@ export default function Home() {
               </button>
             </div>
 
-            <div style={{ marginTop: 10, fontSize: 12, color: "rgba(234,241,255,0.55)" }}>
+            <div style={{ marginTop: 10, fontSize: 12, color: theme.muted }}>
               Tip: the bot will eventually require a HKTVMall product match before it records an order.
             </div>
           </div>
