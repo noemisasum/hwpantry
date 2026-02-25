@@ -7,6 +7,28 @@ type Msg = {
   text: string;
 };
 
+function renderWithLinks(text: string) {
+  // Basic URL linkifier (http/https). Keeps everything else as plain text.
+  const re = /(https?:\/\/[^\s)\]]+)/g;
+  const parts = text.split(re);
+  return parts.map((part, i) => {
+    if (re.test(part)) {
+      return (
+        <a
+          key={i}
+          href={part}
+          target="_blank"
+          rel="noreferrer"
+          style={{ color: "rgba(34,227,135,0.95)", textDecoration: "underline" }}
+        >
+          {part}
+        </a>
+      );
+    }
+    return <span key={i}>{part}</span>;
+  });
+}
+
 export default function Home() {
   const [input, setInput] = useState("");
   const [isThinking, setIsThinking] = useState(false);
@@ -32,16 +54,20 @@ export default function Home() {
     const text = input.trim();
     if (!text || isThinking) return;
 
+    // Heuristic: if user asks to find links / search, use the slower /search path.
+    const looksLikeSearch = /\b(find|search|links?)\b/i.test(text);
+    const apiPath = looksLikeSearch ? "/api/search" : "/api/chat";
+
     setMsgs((m) => [...m, { role: "user", text }]);
     setInput("");
     setIsThinking(true);
 
-    // Insert a temporary typing bubble
-    const typing: Msg = { role: "assistant", text: "__TYPING__" };
+    // Insert a temporary typing bubble (different label for search)
+    const typing: Msg = { role: "assistant", text: looksLikeSearch ? "__SEARCHING__" : "__TYPING__" };
     setMsgs((m) => [...m, typing]);
 
     try {
-      const r = await fetch("/api/chat", {
+      const r = await fetch(apiPath, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ message: text }),
@@ -52,7 +78,11 @@ export default function Home() {
         const detail = j && (j.error || j.detail) ? `\n\n(${j.error || j.detail})` : "";
         setMsgs((m) => {
           const mm = [...m];
-          if (mm.length && mm[mm.length - 1].text === "__TYPING__") mm.pop();
+          if (
+            mm.length &&
+            (mm[mm.length - 1].text === "__TYPING__" || mm[mm.length - 1].text === "__SEARCHING__")
+          )
+            mm.pop();
           mm.push({ role: "assistant", text: `Server error.${detail}` });
           return mm;
         });
@@ -62,7 +92,11 @@ export default function Home() {
       const reply = typeof j?.reply === "string" ? j.reply : "OK.";
       setMsgs((m) => {
         const mm = [...m];
-        if (mm.length && mm[mm.length - 1].text === "__TYPING__") mm.pop();
+        if (
+          mm.length &&
+          (mm[mm.length - 1].text === "__TYPING__" || mm[mm.length - 1].text === "__SEARCHING__")
+        )
+          mm.pop();
         mm.push({ role: "assistant", text: reply });
         return mm;
       });
@@ -70,7 +104,11 @@ export default function Home() {
       const msg = e instanceof Error ? e.message : String(e);
       setMsgs((m) => {
         const mm = [...m];
-        if (mm.length && mm[mm.length - 1].text === "__TYPING__") mm.pop();
+        if (
+          mm.length &&
+          (mm[mm.length - 1].text === "__TYPING__" || mm[mm.length - 1].text === "__SEARCHING__")
+        )
+          mm.pop();
         mm.push({ role: "assistant", text: `Network error. (${msg})` });
         return mm;
       });
@@ -204,14 +242,22 @@ export default function Home() {
                           : "0 18px 40px rgba(0,0,0,0.30)",
                     }}
                   >
-                    {m.text === "__TYPING__" ? (
-                      <span className="hp-typing" aria-label="Thinking">
-                        <span />
-                        <span />
-                        <span />
+                    {m.text === "__TYPING__" || m.text === "__SEARCHING__" ? (
+                      <span
+                        style={{ display: "inline-flex", alignItems: "center", gap: 10 }}
+                        aria-label={m.text === "__SEARCHING__" ? "Searching" : "Thinking"}
+                      >
+                        <span className="hp-typing">
+                          <span />
+                          <span />
+                          <span />
+                        </span>
+                        <span style={{ fontSize: 13, color: "rgba(234,241,255,0.70)" }}>
+                          {m.text === "__SEARCHING__" ? "Searching…" : "Thinking…"}
+                        </span>
                       </span>
                     ) : (
-                      m.text
+                      renderWithLinks(m.text)
                     )}
                   </div>
                 </div>
