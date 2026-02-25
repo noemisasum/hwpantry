@@ -115,15 +115,18 @@ export default function Home() {
               width: 42,
               height: 42,
               borderRadius: 14,
-              background: "rgba(17,24,39,0.06)",
+              background: "rgba(17,24,39,0.04)",
               border: `1px solid ${theme.border}`,
               display: "grid",
               placeItems: "center",
-              fontWeight: 900,
-              letterSpacing: 0.5,
+              overflow: "hidden",
             }}
           >
-            HW
+            <img
+              src="/hwtech-logo.png"
+              alt="H&W"
+              style={{ width: 36, height: 36, objectFit: "contain" }}
+            />
           </div>
           <div style={{ lineHeight: 1.1 }}>
             <div style={{ fontSize: 18, fontWeight: 900 }}>HW Pantry</div>
