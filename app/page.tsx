@@ -334,50 +334,65 @@ export default function Home() {
       }}
     >
       <div style={{ width: "100%", maxWidth: 980, marginTop: 28 }}>
-        <header style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
-          <div
-            style={{
-              width: 220,
-              height: 88,
-              display: "grid",
-              placeItems: "center",
-              overflow: "hidden",
-            }}
-          >
-            <img
-              src="/hwtech-logo.png"
-              alt="H&W"
-              style={{ width: 220, height: 88, objectFit: "contain" }}
-            />
-          </div>
-          <div style={{ lineHeight: 1.15, flex: 1 }}>
-            <div style={{ fontSize: 13, color: theme.subtext }}>
+        <header
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            gap: 18,
+            marginBottom: 14,
+          }}
+        >
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 26 }}>
+            <div style={{ fontSize: 20, fontWeight: 900, letterSpacing: 0.2 }}>
+              H&W Pantry Requests
+            </div>
+            <div style={{ fontSize: 13, color: theme.subtext, lineHeight: 1.25 }}>
               Next Order Date: {nextUpcomingFirstWednesdayHKT()} · Request Cutoff: {monthlyCutoffText()}
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-            {authed && signedInAs ? (
-              <div style={{ fontSize: 12, color: theme.muted }}>
-                Signed in as <span style={{ fontWeight: 800, color: "rgba(17,24,39,0.78)" }}>{signedInAs}</span>
-              </div>
-            ) : null}
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}>
+            <div
+              style={{
+                width: 220,
+                height: 88,
+                display: "grid",
+                placeItems: "center",
+                overflow: "hidden",
+              }}
+            >
+              <img
+                src="/hwtech-logo.png"
+                alt="H&W"
+                style={{ width: 220, height: 88, objectFit: "contain" }}
+              />
+            </div>
+
             {authed ? (
-              <button
-                type="button"
-                onClick={logout}
-                style={{
-                  fontSize: 12,
-                  color: "rgba(17,24,39,0.72)",
-                  border: `1px solid ${theme.border}`,
-                  padding: "7px 10px",
-                  borderRadius: 999,
-                  background: "rgba(255,255,255,0.70)",
-                  cursor: "pointer",
-                }}
-              >
-                Sign out
-              </button>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
+                {authed && signedInAs ? (
+                  <div style={{ fontSize: 12, color: theme.muted }}>
+                    Signed in as{" "}
+                    <span style={{ fontWeight: 800, color: "rgba(17,24,39,0.78)" }}>{signedInAs}</span>
+                  </div>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={logout}
+                  style={{
+                    fontSize: 12,
+                    color: "rgba(17,24,39,0.72)",
+                    border: `1px solid ${theme.border}`,
+                    padding: "7px 10px",
+                    borderRadius: 999,
+                    background: "rgba(255,255,255,0.70)",
+                    cursor: "pointer",
+                  }}
+                >
+                  Sign out
+                </button>
+              </div>
             ) : null}
           </div>
         </header>
@@ -440,7 +455,7 @@ export default function Home() {
               >
                 <div style={{ fontWeight: 900, fontSize: 18, marginBottom: 6 }}>Sign in</div>
                 <div style={{ fontSize: 13, color: theme.subtext, marginBottom: 12 }}>
-                  Enter your company email. We will send you a one-time sign-in link.
+                  Enter your @mitrade.com email for a one-time sign-in link.
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 10 }}>
                   <input
