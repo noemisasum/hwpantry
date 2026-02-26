@@ -42,7 +42,7 @@ export async function POST(req: Request) {
         "content-type": "application/json",
         authorization: `Bearer ${MAC_API_TOKEN}`,
       },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ message, requester: payload.email || "" }),
       signal: ctrl.signal,
     });
 
