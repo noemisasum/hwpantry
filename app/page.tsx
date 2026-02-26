@@ -7,14 +7,19 @@ type Msg = {
   text: string;
 };
 
-function renderWithLinks(text: string) {
-  const re = /(https?:\/\/[^\s)\]]+)/g;
-  const parts = text.split(re);
-  return parts.map((part, i) => {
-    if (re.test(part)) {
+function renderRichText(text: string) {
+  // Minimal renderer:
+  // - linkify http(s) URLs
+  // - support markdown bold: **text**
+  const urlRe = /(https?:\/\/[^\s)\]]+)/g;
+  const boldRe = /\*\*([^*]+)\*\*/g;
+
+  const urlParts = text.split(urlRe);
+  return urlParts.map((part, i) => {
+    if (urlRe.test(part)) {
       return (
         <a
-          key={i}
+          key={`u-${i}`}
           href={part}
           target="_blank"
           rel="noreferrer"
@@ -24,7 +29,21 @@ function renderWithLinks(text: string) {
         </a>
       );
     }
-    return <span key={i}>{part}</span>;
+
+    // Render bold segments within non-URL text.
+    const segs: Array<string> = part.split(boldRe);
+    // split() with capture group keeps captured text as odd indices
+    return (
+      <span key={`t-${i}`}>
+        {segs.map((s, j) =>
+          j % 2 === 1 ? (
+            <strong key={`${i}-${j}`}>{s}</strong>
+          ) : (
+            <span key={`${i}-${j}`}>{s}</span>
+          ),
+        )}
+      </span>
+    );
   });
 }
 
@@ -370,9 +389,9 @@ export default function Home() {
             </div>
 
             {authed ? (
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
-                {authed && signedInAs ? (
-                  <div style={{ fontSize: 12, color: theme.muted }}>
+              <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 10 }}>
+                {signedInAs ? (
+                  <div style={{ fontSize: 12, color: theme.muted, whiteSpace: "nowrap" }}>
                     Signed in as{" "}
                     <span style={{ fontWeight: 800, color: "rgba(17,24,39,0.78)" }}>{signedInAs}</span>
                   </div>
@@ -562,7 +581,7 @@ export default function Home() {
                         </span>
                       </span>
                     ) : (
-                      renderWithLinks(m.text)
+                      renderRichText(m.text)
                     )}
                   </div>
                 </div>
