@@ -104,6 +104,7 @@ export default function Home() {
   const [authed, setAuthed] = useState<boolean>(false);
   const [signedInAs, setSignedInAs] = useState<string>("");
   const [authSent, setAuthSent] = useState(false);
+  const [pendingHktvUrl, setPendingHktvUrl] = useState<string>("");
   const [msgs, setMsgs] = useState<Msg[]>([
     {
       role: "assistant",
@@ -120,6 +121,57 @@ export default function Home() {
 
   function looksLikeSearch(text: string) {
     return /\b(find|search|links?)\b/i.test(text);
+  }
+
+  function extractFirstUrl(text: string) {
+    const m = text.match(/https?:\/\/\S+/i);
+    if (!m) return "";
+    // Trim trailing punctuation
+    return m[0].replace(/[)\].,;!?]+$/, "");
+  }
+
+  function extractQuantity(text: string) {
+    // Prefer explicit qty patterns: qty 2, x2, 2 packs
+    const m1 = text.match(/\b(?:qty|quantity)\s*[:=]?\s*(\d{1,3})\b/i);
+    if (m1) return parseInt(m1[1], 10);
+    const m2 = text.match(/\bx\s*(\d{1,3})\b/i);
+    if (m2) return parseInt(m2[1], 10);
+    const m3 = text.match(/\b(\d{1,3})\s*(?:packs?|cases?)\b/i);
+    if (m3) return parseInt(m3[1], 10);
+    // Fallback: a standalone small integer (1-99)
+    const m4 = text.match(/\b([1-9]\d?)\b/);
+    return m4 ? parseInt(m4[1], 10) : 0;
+  }
+
+  async function maybeAppendOrder({ text, urlHint }: { text: string; urlHint?: string }) {
+    const url = (urlHint || "").trim() || extractFirstUrl(text);
+    const qty = extractQuantity(text);
+
+    const isHktv = url.includes("hktvmall.com");
+    if (url && isHktv) setPendingHktvUrl(url);
+
+    const finalUrl = isHktv ? url : pendingHktvUrl;
+    if (!finalUrl || !finalUrl.includes("hktvmall.com")) return null;
+    if (!qty || qty <= 0) return null;
+
+    // Append confirmed order (best-effort)
+    try {
+      const r = await fetch("/api/order", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ hktvmall_url: finalUrl, quantity: qty }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j?.request_id) {
+        // reset pending url after successful capture
+        setPendingHktvUrl("");
+        return String(j.request_id);
+      }
+    } catch {
+      // ignore
+    }
+
+    return null;
   }
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -174,6 +226,13 @@ export default function Home() {
     setMsgs((m) => [...m, { role: "user", text }]);
     setInput("");
     setIsThinking(true);
+
+    // If the user is providing a HKTVMall link and quantity, capture it implicitly.
+    // (Append-only; best-effort; no UI interruption if it fails.)
+    const capturedId = await maybeAppendOrder({ text });
+    if (capturedId) {
+      setMsgs((m) => [...m, { role: "assistant", text: `Recorded request: ${capturedId}` }]);
+    }
 
     const isSearch = looksLikeSearch(text);
 
