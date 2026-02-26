@@ -257,7 +257,7 @@ export default function Home() {
             marginBottom: 14,
           }}
         >
-          <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 6 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 26 }}>
             <div style={{ fontSize: 20, fontWeight: 900, letterSpacing: 0.2 }}>
               H&W Pantry Requests
             </div>
