@@ -125,6 +125,7 @@ export default function Home() {
   const [signedInAs, setSignedInAs] = useState<string>("");
   const [authSent, setAuthSent] = useState(false);
   const [pendingHktvUrl, setPendingHktvUrl] = useState<string>("");
+  const [lastSuggestions, setLastSuggestions] = useState<{ A?: string; B?: string; C?: string }>({});
   const [msgs, setMsgs] = useState<Msg[]>([
     {
       role: "assistant",
@@ -162,8 +163,29 @@ export default function Home() {
     return m4 ? parseInt(m4[1], 10) : 0;
   }
 
+  function extractChoiceLetter(text: string) {
+    // Accept: A / B / C, #A, option A, go with C
+    const m = text.match(/\b(?:#?\s*(?:option\s*)?)\s*([ABC])\b/i);
+    return m ? m[1].toUpperCase() : "";
+  }
+
+  function extractTop3HktvUrls(text: string) {
+    const urls = (text.match(/https?:\/\/\S+/gi) || [])
+      .map((u) => u.replace(/[)\].,;!?]+$/, ""))
+      .filter((u) => u.includes("hktvmall.com"));
+    const uniq: string[] = [];
+    for (const u of urls) {
+      if (!uniq.includes(u)) uniq.push(u);
+      if (uniq.length >= 3) break;
+    }
+    return uniq;
+  }
+
   async function maybeAppendOrder({ text, urlHint }: { text: string; urlHint?: string }) {
-    const url = (urlHint || "").trim() || extractFirstUrl(text);
+    const choice = extractChoiceLetter(text) as keyof typeof lastSuggestions | "";
+    const chosenFromSuggestions = choice ? (lastSuggestions[choice] || "") : "";
+
+    const url = (urlHint || "").trim() || chosenFromSuggestions || extractFirstUrl(text);
     const qty = extractQuantity(text);
 
     const isHktv = url.includes("hktvmall.com");
@@ -309,6 +331,13 @@ export default function Home() {
       }
 
       const reply = typeof j?.reply === "string" ? j.reply : "OK.";
+
+      // Capture the latest A/B/C suggestions if present (first 3 HKTVMall URLs).
+      const top3 = extractTop3HktvUrls(reply);
+      if (top3.length) {
+        setLastSuggestions({ A: top3[0], B: top3[1], C: top3[2] });
+      }
+
       setMsgs((m) => {
         const mm = [...m];
         if (
