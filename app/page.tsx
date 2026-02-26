@@ -7,6 +7,82 @@ type Msg = {
   text: string;
 };
 
+function renderWithLinks(text: string) {
+  const re = /(https?:\/\/[^\s)\]]+)/g;
+  const parts = text.split(re);
+  return parts.map((part, i) => {
+    if (re.test(part)) {
+      return (
+        <a
+          key={i}
+          href={part}
+          target="_blank"
+          rel="noreferrer"
+          style={{ color: "#0F766E", textDecoration: "underline", fontWeight: 700 }}
+        >
+          {part}
+        </a>
+      );
+    }
+    return <span key={i}>{part}</span>;
+  });
+}
+
+function getHKTDateParts(d: Date) {
+  // HKT is UTC+8 (no DST)
+  const ms = d.getTime() + 8 * 60 * 60 * 1000;
+  const x = new Date(ms);
+  return { y: x.getUTCFullYear(), m: x.getUTCMonth() + 1, day: x.getUTCDate() };
+}
+
+function nextUpcomingFirstWednesdayHKT(now = new Date()) {
+  const nowHKT = getHKTDateParts(now);
+
+  let y = nowHKT.y;
+  let m = nowHKT.m;
+
+  function firstWedDay(year: number, month1to12: number) {
+    const weekday = new Date(Date.UTC(year, month1to12 - 1, 1)).getUTCDay();
+    // Wed = 3 (Sun=0)
+    return 1 + ((3 - weekday + 7) % 7);
+  }
+
+  let d1 = firstWedDay(y, m);
+  // If we've already passed it (HKT), move to next month.
+  if (nowHKT.day > d1) {
+    m += 1;
+    if (m === 13) {
+      m = 1;
+      y += 1;
+    }
+    d1 = firstWedDay(y, m);
+  }
+
+  // Construct a Date for display (UTC midnight corresponds to HKT morning; day label is stable).
+  const dt = new Date(Date.UTC(y, m - 1, d1));
+  const fmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Hong_Kong",
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+  return fmt.format(dt);
+}
+
+function monthlyCutoffText(now = new Date()) {
+  const { y, m } = getHKTDateParts(now);
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const fmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Hong_Kong",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+  const dt = new Date(Date.UTC(y, m - 1, lastDay));
+  return `${fmt.format(dt)}, 23:59 (HKT)`;
+}
+
 const theme = {
   bg: "#F3F4F6", // light gray
   card: "#FFFFFF",
@@ -26,12 +102,13 @@ export default function Home() {
   const [isThinking, setIsThinking] = useState(false);
   const [authEmail, setAuthEmail] = useState("");
   const [authed, setAuthed] = useState<boolean>(false);
+  const [signedInAs, setSignedInAs] = useState<string>("");
   const [authSent, setAuthSent] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([
     {
       role: "assistant",
       text:
-        "Hi — I’m HW Pantry.\n\nTell me what you want to buy. HKTVMall-only.\n" +
+        "Hi — I’m Hugo Weaving AI.\n\nTell me what you want to buy. HKTVMall-only.\n" +
         "• Paste a HKTVMall link, or\n• Type an item and I’ll suggest matching products (1–5) to confirm.",
     },
   ]);
@@ -58,6 +135,7 @@ export default function Home() {
         const r = await fetch("/api/auth/me", { cache: "no-store" });
         const j = await r.json().catch(() => ({}));
         setAuthed(Boolean(j?.authed));
+        setSignedInAs(typeof j?.email === "string" ? j.email : "");
       } catch {
         setAuthed(false);
       }
@@ -192,11 +270,16 @@ export default function Home() {
           <div style={{ lineHeight: 1.1, flex: 1 }}>
             <div style={{ fontSize: 18, fontWeight: 900 }}>HW Pantry</div>
             <div style={{ fontSize: 13, color: theme.subtext }}>
-              HKTVMall-only pantry orders
+              Next Order Date: {nextUpcomingFirstWednesdayHKT()} · Request Cutoff: {monthlyCutoffText()}
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            {authed && signedInAs ? (
+              <div style={{ fontSize: 12, color: theme.muted }}>
+                Signed in as <span style={{ fontWeight: 800, color: "rgba(17,24,39,0.78)" }}>{signedInAs}</span>
+              </div>
+            ) : null}
             {authed ? (
               <button
                 type="button"
@@ -240,7 +323,7 @@ export default function Home() {
               }}
             >
               <div style={{ fontSize: 13, color: "rgba(17,24,39,0.82)", fontWeight: 800 }}>
-                Chat
+                Pantry Requests
               </div>
 
               <a
@@ -372,7 +455,7 @@ export default function Home() {
                         </span>
                       </span>
                     ) : (
-                      m.text
+                      renderWithLinks(m.text)
                     )}
                   </div>
                 </div>
