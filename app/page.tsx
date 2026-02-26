@@ -11,11 +11,11 @@ const theme = {
   bg: "#F3F4F6", // light gray
   card: "#FFFFFF",
   cardTint: "rgba(255,255,255,0.92)",
-  border: "rgba(17,24,39,0.10)",
+  border: "rgba(17,24,39,0.18)",
   text: "#111827",
-  subtext: "rgba(17,24,39,0.62)",
-  muted: "rgba(17,24,39,0.45)",
-  assistantBubble: "rgba(243,244,246,0.95)",
+  subtext: "rgba(17,24,39,0.72)",
+  muted: "rgba(17,24,39,0.55)",
+  assistantBubble: "rgba(255,255,255,0.95)",
   userGradA: "rgba(249,115,22,0.95)", // orange
   userGradB: "rgba(249,115,22,0.75)",
   accent: "#F97316",
@@ -40,6 +40,10 @@ export default function Home() {
     () => input.trim().length > 0 && !isThinking && authed,
     [input, isThinking, authed],
   );
+
+  function looksLikeSearch(text: string) {
+    return /\b(find|search|links?)\b/i.test(text);
+  }
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -93,12 +97,14 @@ export default function Home() {
     setInput("");
     setIsThinking(true);
 
+    const isSearch = looksLikeSearch(text);
+
     // Insert a temporary typing bubble
-    const typing: Msg = { role: "assistant", text: "__TYPING__" };
+    const typing: Msg = { role: "assistant", text: isSearch ? "__SEARCHING__" : "__TYPING__" };
     setMsgs((m) => [...m, typing]);
 
     try {
-      const r = await fetch("/api/chat", {
+      const r = await fetch(isSearch ? "/api/search" : "/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ message: text }),
@@ -109,7 +115,11 @@ export default function Home() {
         const detail = j && (j.error || j.detail) ? `\n\n(${j.error || j.detail})` : "";
         setMsgs((m) => {
           const mm = [...m];
-          if (mm.length && mm[mm.length - 1].text === "__TYPING__") mm.pop();
+          if (
+            mm.length &&
+            (mm[mm.length - 1].text === "__TYPING__" || mm[mm.length - 1].text === "__SEARCHING__")
+          )
+            mm.pop();
           mm.push({ role: "assistant", text: `Server error.${detail}` });
           return mm;
         });
@@ -119,7 +129,11 @@ export default function Home() {
       const reply = typeof j?.reply === "string" ? j.reply : "OK.";
       setMsgs((m) => {
         const mm = [...m];
-        if (mm.length && mm[mm.length - 1].text === "__TYPING__") mm.pop();
+        if (
+          mm.length &&
+          (mm[mm.length - 1].text === "__TYPING__" || mm[mm.length - 1].text === "__SEARCHING__")
+        )
+          mm.pop();
         mm.push({ role: "assistant", text: reply });
         return mm;
       });
@@ -127,7 +141,11 @@ export default function Home() {
       const msg = e instanceof Error ? e.message : String(e);
       setMsgs((m) => {
         const mm = [...m];
-        if (mm.length && mm[mm.length - 1].text === "__TYPING__") mm.pop();
+        if (
+          mm.length &&
+          (mm[mm.length - 1].text === "__TYPING__" || mm[mm.length - 1].text === "__SEARCHING__")
+        )
+          mm.pop();
         mm.push({ role: "assistant", text: `Network error. (${msg})` });
         return mm;
       });
@@ -208,57 +226,56 @@ export default function Home() {
             overflow: "hidden",
           }}
         >
-          <div
-            style={{
-              padding: "14px 16px",
-              borderBottom: `1px solid ${theme.border}`,
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: 12,
-              background:
-                "linear-gradient(180deg, rgba(249,115,22,0.10), rgba(17,24,39,0.03))",
-            }}
-          >
-            <div style={{ fontSize: 13, color: "rgba(17,24,39,0.80)" }}>
-              Chat
-              <span style={{ marginLeft: 10, color: theme.muted }}>
-                (MVP — search + Sheets coming next)
-              </span>
-            </div>
-
-            <a
-              href="https://www.hktvmall.com/hktv/en/search_a"
-              target="_blank"
-              rel="noreferrer"
+          {authed ? (
+            <div
               style={{
-                fontSize: 12,
-                color: "rgba(17,24,39,0.72)",
-                textDecoration: "none",
-                border: `1px solid ${theme.border}`,
-                padding: "7px 10px",
-                borderRadius: 999,
-                background: "rgba(255,255,255,0.70)",
+                padding: "14px 16px",
+                borderBottom: `1px solid ${theme.border}`,
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 12,
+                background:
+                  "linear-gradient(180deg, rgba(249,115,22,0.10), rgba(17,24,39,0.03))",
               }}
             >
-              Open HKTVMall
-            </a>
-          </div>
+              <div style={{ fontSize: 13, color: "rgba(17,24,39,0.82)", fontWeight: 800 }}>
+                Chat
+              </div>
+
+              <a
+                href="https://www.hktvmall.com/hktv/en/search_a"
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  fontSize: 12,
+                  color: "rgba(17,24,39,0.78)",
+                  textDecoration: "none",
+                  border: `1px solid ${theme.border}`,
+                  padding: "7px 10px",
+                  borderRadius: 999,
+                  background: "rgba(255,255,255,0.85)",
+                }}
+              >
+                Open HKTVMall
+              </a>
+            </div>
+          ) : null}
 
           <div style={{ padding: 16 }}>
             {!authed ? (
               <div
                 style={{
-                  marginBottom: 12,
-                  padding: 14,
-                  borderRadius: 14,
+                  padding: 18,
+                  borderRadius: 16,
                   border: `1px solid ${theme.border}`,
-                  background: "rgba(255,255,255,0.85)",
+                  background: "rgba(255,255,255,0.92)",
+                  boxShadow: "0 18px 40px rgba(17,24,39,0.10)",
                 }}
               >
-                <div style={{ fontWeight: 800, marginBottom: 6 }}>Sign in to start</div>
-                <div style={{ fontSize: 13, color: theme.subtext, marginBottom: 10 }}>
-                  Enter your company email to receive a magic sign-in link.
+                <div style={{ fontWeight: 900, fontSize: 18, marginBottom: 6 }}>Sign in</div>
+                <div style={{ fontSize: 13, color: theme.subtext, marginBottom: 12 }}>
+                  Enter your company email. We will send you a one-time sign-in link.
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 10 }}>
                   <input
@@ -270,7 +287,7 @@ export default function Home() {
                       padding: "12px 12px",
                       borderRadius: 12,
                       border: `1px solid ${theme.border}`,
-                      background: "rgba(255,255,255,0.92)",
+                      background: "rgba(255,255,255,0.98)",
                       color: theme.text,
                       outline: "none",
                       fontSize: 14,
@@ -282,7 +299,7 @@ export default function Home() {
                     style={{
                       padding: "12px 14px",
                       borderRadius: 12,
-                      border: `1px solid rgba(249,115,22,0.55)`,
+                      border: `1px solid rgba(249,115,22,0.65)`,
                       background: `linear-gradient(180deg, ${theme.userGradA}, ${theme.userGradB})`,
                       color: "#1F2937",
                       fontWeight: 900,
@@ -295,25 +312,25 @@ export default function Home() {
                 </div>
                 {authSent ? (
                   <div style={{ marginTop: 10, fontSize: 12, color: theme.muted }}>
-                    If the email is allowed, a sign-in link has been sent. Check your inbox.
+                    If your email is allowed, a sign-in link has been sent. Check your inbox.
                   </div>
                 ) : null}
               </div>
-            ) : null}
-
-            <div
-              ref={scrollRef}
-              className="hp-scroll"
-              style={{
-                height: "55vh",
-                minHeight: 380,
-                overflow: "auto",
-                display: "flex",
-                flexDirection: "column",
-                gap: 10,
-                paddingRight: 6,
-              }}
-            >
+            ) : (
+              <>
+                <div
+                  ref={scrollRef}
+                  className="hp-scroll"
+                  style={{
+                    height: "55vh",
+                    minHeight: 380,
+                    overflow: "auto",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 10,
+                    paddingRight: 6,
+                  }}
+                >
               {msgs.map((m, idx) => (
                 <div
                   key={idx}
@@ -340,11 +357,19 @@ export default function Home() {
                           : "0 12px 28px rgba(17,24,39,0.10)",
                     }}
                   >
-                    {m.text === "__TYPING__" ? (
-                      <span className="hp-typing" aria-label="Thinking">
-                        <span />
-                        <span />
-                        <span />
+                    {m.text === "__TYPING__" || m.text === "__SEARCHING__" ? (
+                      <span
+                        style={{ display: "inline-flex", alignItems: "center", gap: 10 }}
+                        aria-label={m.text === "__SEARCHING__" ? "Searching" : "Thinking"}
+                      >
+                        <span className="hp-typing">
+                          <span />
+                          <span />
+                          <span />
+                        </span>
+                        <span style={{ fontSize: 13, fontWeight: 700, color: "rgba(17,24,39,0.78)" }}>
+                          {m.text === "__SEARCHING__" ? "Searching…" : "Thinking…"}
+                        </span>
                       </span>
                     ) : (
                       m.text
@@ -354,58 +379,66 @@ export default function Home() {
               ))}
             </div>
 
-            <div
-              style={{
-                marginTop: 12,
-                display: "grid",
-                gridTemplateColumns: "1fr auto",
-                gap: 10,
-                alignItems: "center",
-              }}
-            >
-              <input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") send();
-                }}
-                placeholder='Type an item (e.g. "gummy bears") or paste HKTVMall link…'
-                style={{
-                  width: "100%",
-                  padding: "14px 14px",
-                  borderRadius: 14,
-                  border: "1px solid rgba(255,255,255,0.14)",
-                  background: "rgba(255,255,255,0.92)",
-                  color: theme.text,
-                  outline: "none",
-                  fontSize: 14,
-                }}
-              />
+                <div style={{ marginTop: 12, fontSize: 12, color: theme.subtext }}>
+                  Add an item request or paste a HKTVMall product link:
+                </div>
 
-              <button
-                type="button"
-                disabled={!canSend}
-                onClick={send}
-                style={{
-                  padding: "14px 16px",
-                  borderRadius: 14,
-                  border: canSend ? `1px solid rgba(249,115,22,0.55)` : `1px solid ${theme.border}`,
-                  background: canSend
-                    ? `linear-gradient(180deg, ${theme.userGradA}, ${theme.userGradB})`
-                    : "rgba(255,255,255,0.70)",
-                  color: canSend ? "#1F2937" : theme.muted,
-                  fontWeight: 900,
-                  cursor: canSend ? "pointer" : "not-allowed",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                Send
-              </button>
-            </div>
+                <div
+                  style={{
+                    marginTop: 8,
+                    display: "grid",
+                    gridTemplateColumns: "1fr auto",
+                    gap: 10,
+                    alignItems: "center",
+                  }}
+                >
+                  <input
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") send();
+                    }}
+                    placeholder='e.g. "Coke Zero 24-pack" or paste HKTVMall link…'
+                    style={{
+                      width: "100%",
+                      padding: "14px 14px",
+                      borderRadius: 14,
+                      border: `1px solid ${theme.border}`,
+                      background: "rgba(255,255,255,0.98)",
+                      color: theme.text,
+                      outline: "none",
+                      fontSize: 14,
+                    }}
+                  />
 
-            <div style={{ marginTop: 10, fontSize: 12, color: theme.muted }}>
-              Tip: the bot will eventually require a HKTVMall product match before it records an order.
-            </div>
+                  <button
+                    type="button"
+                    disabled={!canSend}
+                    onClick={send}
+                    style={{
+                      padding: "14px 16px",
+                      borderRadius: 14,
+                      border: canSend
+                        ? `1px solid rgba(249,115,22,0.65)`
+                        : `1px solid rgba(17,24,39,0.12)`,
+                      background: canSend
+                        ? `linear-gradient(180deg, ${theme.userGradA}, ${theme.userGradB})`
+                        : "rgba(255,255,255,0.70)",
+                      color: canSend ? "#1F2937" : theme.muted,
+                      fontWeight: 900,
+                      cursor: canSend ? "pointer" : "not-allowed",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    Send
+                  </button>
+                </div>
+
+                <div style={{ marginTop: 10, fontSize: 12, color: theme.muted }}>
+                  Tip: Orders and items are sourced from HKTVMall only.
+                </div>
+              </>
+            )}
           </div>
         </section>
       </div>
