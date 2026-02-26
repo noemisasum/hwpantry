@@ -129,8 +129,7 @@ export default function Home() {
     {
       role: "assistant",
       text:
-        "Hi — I’m Hugo Weaving AI.\n\nTell me what you want to buy. HKTVMall-only.\n" +
-        "• Paste a HKTVMall link, or\n• Type an item and I’ll suggest matching products (1–3) to confirm.",
+        "Hi, I’m Hugo Weaving AI.\n\nTell me what you’d like to stock up in the pantry by pasting a HKTVMall link — or I’ll be happy to provide suggestions!\n\nNo bots were harmed in the process.",
     },
   ]);
 
