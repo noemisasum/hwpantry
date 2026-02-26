@@ -248,32 +248,44 @@ export default function Home() {
       }}
     >
       <div style={{ width: "100%", maxWidth: 980, marginTop: 28 }}>
-        <header style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
-          <div
-            style={{
-              width: 220,
-              height: 88,
-              display: "grid",
-              placeItems: "center",
-              overflow: "hidden",
-            }}
-          >
-            <img
-              src="/hwtech-logo.png"
-              alt="H&W"
-              style={{ width: 220, height: 88, objectFit: "contain" }}
-            />
-          </div>
-          <div style={{ lineHeight: 1.15, flex: 1 }}>
-            <div style={{ fontSize: 13, color: theme.subtext }}>
-              Next Order Date: {nextUpcomingFirstWednesdayHKT()} · Request Cutoff: {monthlyCutoffText()}
+        <header
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            gap: 14,
+            marginBottom: 14,
+          }}
+        >
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div
+              style={{
+                width: 220,
+                height: 88,
+                display: "grid",
+                placeItems: "center",
+                overflow: "hidden",
+              }}
+            >
+              <img
+                src="/hwtech-logo.png"
+                alt="H&W"
+                style={{ width: 220, height: 88, objectFit: "contain" }}
+              />
+            </div>
+
+            <div style={{ fontSize: 13, color: theme.subtext, lineHeight: 1.25 }}>
+              Next Order Date: {nextUpcomingFirstWednesdayHKT()}
+              <br />
+              Request Cutoff: {monthlyCutoffText()}
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+          <div style={{ display: "flex", gap: 10, alignItems: "center", paddingTop: 6 }}>
             {authed && signedInAs ? (
               <div style={{ fontSize: 12, color: theme.muted }}>
-                Signed in as <span style={{ fontWeight: 800, color: "rgba(17,24,39,0.78)" }}>{signedInAs}</span>
+                Signed in as{" "}
+                <span style={{ fontWeight: 800, color: "rgba(17,24,39,0.78)" }}>{signedInAs}</span>
               </div>
             ) : null}
             {authed ? (
