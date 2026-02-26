@@ -253,11 +253,20 @@ export default function Home() {
             display: "flex",
             justifyContent: "space-between",
             alignItems: "flex-start",
-            gap: 14,
+            gap: 18,
             marginBottom: 14,
           }}
         >
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 6 }}>
+            <div style={{ fontSize: 20, fontWeight: 900, letterSpacing: 0.2 }}>
+              H&W Pantry Requests
+            </div>
+            <div style={{ fontSize: 13, color: theme.subtext, lineHeight: 1.25 }}>
+              Next Order Date: {nextUpcomingFirstWednesdayHKT()} · Request Cutoff: {monthlyCutoffText()}
+            </div>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}>
             <div
               style={{
                 width: 220,
@@ -274,34 +283,30 @@ export default function Home() {
               />
             </div>
 
-            <div style={{ fontSize: 13, color: theme.subtext, lineHeight: 1.25 }}>
-              Next Order Date: {nextUpcomingFirstWednesdayHKT()} · Request Cutoff: {monthlyCutoffText()}
-            </div>
-          </div>
-
-          <div style={{ display: "flex", gap: 10, alignItems: "center", paddingTop: 6 }}>
-            {authed && signedInAs ? (
-              <div style={{ fontSize: 12, color: theme.muted }}>
-                Signed in as{" "}
-                <span style={{ fontWeight: 800, color: "rgba(17,24,39,0.78)" }}>{signedInAs}</span>
-              </div>
-            ) : null}
             {authed ? (
-              <button
-                type="button"
-                onClick={logout}
-                style={{
-                  fontSize: 12,
-                  color: "rgba(17,24,39,0.72)",
-                  border: `1px solid ${theme.border}`,
-                  padding: "7px 10px",
-                  borderRadius: 999,
-                  background: "rgba(255,255,255,0.70)",
-                  cursor: "pointer",
-                }}
-              >
-                Sign out
-              </button>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
+                {signedInAs ? (
+                  <div style={{ fontSize: 12, color: theme.muted }}>
+                    Signed in as{" "}
+                    <span style={{ fontWeight: 800, color: "rgba(17,24,39,0.78)" }}>{signedInAs}</span>
+                  </div>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={logout}
+                  style={{
+                    fontSize: 12,
+                    color: "rgba(17,24,39,0.72)",
+                    border: `1px solid ${theme.border}`,
+                    padding: "7px 10px",
+                    borderRadius: 999,
+                    background: "rgba(255,255,255,0.70)",
+                    cursor: "pointer",
+                  }}
+                >
+                  Sign out
+                </button>
+              </div>
             ) : null}
           </div>
         </header>
