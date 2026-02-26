@@ -275,9 +275,7 @@ export default function Home() {
             </div>
 
             <div style={{ fontSize: 13, color: theme.subtext, lineHeight: 1.25 }}>
-              Next Order Date: {nextUpcomingFirstWednesdayHKT()}
-              <br />
-              Request Cutoff: {monthlyCutoffText()}
+              Next Order Date: {nextUpcomingFirstWednesdayHKT()} · Request Cutoff: {monthlyCutoffText()}
             </div>
           </div>
 
