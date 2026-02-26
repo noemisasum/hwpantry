@@ -33,7 +33,8 @@ export async function POST(req: Request) {
   }
 
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 25_000);
+  // Search can take longer than normal chat (backend may run web search).
+  const t = setTimeout(() => ctrl.abort(), 130_000);
 
   try {
     const upstream = await fetch(`${MAC_API_BASE_URL.replace(/\/+$/, "")}/search`, {

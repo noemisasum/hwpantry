@@ -100,6 +100,7 @@ const theme = {
 export default function Home() {
   const [input, setInput] = useState("");
   const [isThinking, setIsThinking] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
   const [authEmail, setAuthEmail] = useState("");
   const [authed, setAuthed] = useState<boolean>(false);
   const [signedInAs, setSignedInAs] = useState<string>("");
@@ -115,8 +116,8 @@ export default function Home() {
   ]);
 
   const canSend = useMemo(
-    () => input.trim().length > 0 && !isThinking && authed,
-    [input, isThinking, authed],
+    () => input.trim().length > 0 && !isThinking && !isRecording && authed,
+    [input, isThinking, isRecording, authed],
   );
 
   function looksLikeSearch(text: string) {
@@ -155,11 +156,16 @@ export default function Home() {
     if (!qty || qty <= 0) return null;
 
     // Append confirmed order (best-effort)
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 35_000);
+    setIsRecording(true);
+
     try {
       const r = await fetch("/api/order", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ hktvmall_url: finalUrl, quantity: qty }),
+        signal: ctrl.signal,
       });
       const j = await r.json().catch(() => ({}));
       if (r.ok && j?.request_id) {
@@ -169,6 +175,9 @@ export default function Home() {
       }
     } catch {
       // ignore
+    } finally {
+      clearTimeout(t);
+      setIsRecording(false);
     }
 
     return null;
@@ -229,7 +238,25 @@ export default function Home() {
 
     // If the user is providing a HKTVMall link and quantity, capture it implicitly.
     // (Append-only; best-effort; no UI interruption if it fails.)
+    // Try to record first, so the user gets immediate feedback.
+    // Show a temporary recording bubble only if the message includes enough info.
+    const maybeUrl = extractFirstUrl(text);
+    const maybeQty = extractQuantity(text);
+    const shouldRecordNow = (maybeUrl.includes("hktvmall.com") && maybeQty > 0) || (!maybeUrl && pendingHktvUrl && maybeQty > 0);
+
+    if (shouldRecordNow) {
+      setMsgs((m) => [...m, { role: "assistant", text: "__RECORDING__" }]);
+    }
+
     const capturedId = await maybeAppendOrder({ text });
+    if (shouldRecordNow) {
+      setMsgs((m) => {
+        const mm = [...m];
+        if (mm.length && mm[mm.length - 1].text === "__RECORDING__") mm.pop();
+        return mm;
+      });
+    }
+
     if (capturedId) {
       setMsgs((m) => [...m, { role: "assistant", text: `Recorded request: ${capturedId}` }]);
     }
@@ -495,10 +522,16 @@ export default function Home() {
                           : "0 12px 28px rgba(17,24,39,0.10)",
                     }}
                   >
-                    {m.text === "__TYPING__" || m.text === "__SEARCHING__" ? (
+                    {m.text === "__TYPING__" || m.text === "__SEARCHING__" || m.text === "__RECORDING__" ? (
                       <span
                         style={{ display: "inline-flex", alignItems: "center", gap: 10 }}
-                        aria-label={m.text === "__SEARCHING__" ? "Searching" : "Thinking"}
+                        aria-label={
+                          m.text === "__SEARCHING__"
+                            ? "Searching"
+                            : m.text === "__RECORDING__"
+                              ? "Recording"
+                              : "Thinking"
+                        }
                       >
                         <span className="hp-typing">
                           <span />
@@ -506,7 +539,11 @@ export default function Home() {
                           <span />
                         </span>
                         <span style={{ fontSize: 13, fontWeight: 700, color: "rgba(17,24,39,0.78)" }}>
-                          {m.text === "__SEARCHING__" ? "Searching…" : "Thinking…"}
+                          {m.text === "__SEARCHING__"
+                            ? "Searching…"
+                            : m.text === "__RECORDING__"
+                              ? "Recording…"
+                              : "Thinking…"}
                         </span>
                       </span>
                     ) : (

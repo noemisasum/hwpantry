@@ -41,6 +41,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Missing quantity" }, { status: 400 });
   }
 
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 35_000);
+
   const upstream = await fetch(`${MAC_API_BASE_URL.replace(/\/+$/, "")}/order`, {
     method: "POST",
     headers: {
@@ -57,7 +60,8 @@ export async function POST(req: Request) {
       requester: payload.email,
       channel: "web",
     }),
-  });
+    signal: ctrl.signal,
+  }).finally(() => clearTimeout(t));
 
   const text = await upstream.text();
   return new Response(text, {
