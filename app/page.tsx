@@ -251,11 +251,8 @@ export default function Home() {
         <header style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
           <div
             style={{
-              width: 42,
-              height: 42,
-              borderRadius: 14,
-              background: "rgba(17,24,39,0.04)",
-              border: `1px solid ${theme.border}`,
+              width: 220,
+              height: 88,
               display: "grid",
               placeItems: "center",
               overflow: "hidden",
@@ -264,11 +261,10 @@ export default function Home() {
             <img
               src="/hwtech-logo.png"
               alt="H&W"
-              style={{ width: 36, height: 36, objectFit: "contain" }}
+              style={{ width: 220, height: 88, objectFit: "contain" }}
             />
           </div>
-          <div style={{ lineHeight: 1.1, flex: 1 }}>
-            <div style={{ fontSize: 18, fontWeight: 900 }}>HW Pantry</div>
+          <div style={{ lineHeight: 1.15, flex: 1 }}>
             <div style={{ fontSize: 13, color: theme.subtext }}>
               Next Order Date: {nextUpcomingFirstWednesdayHKT()} · Request Cutoff: {monthlyCutoffText()}
             </div>
@@ -517,9 +513,6 @@ export default function Home() {
                   </button>
                 </div>
 
-                <div style={{ marginTop: 10, fontSize: 12, color: theme.muted }}>
-                  Tip: Orders and items are sourced from HKTVMall only.
-                </div>
               </>
             )}
           </div>
