@@ -251,11 +251,8 @@ export default function Home() {
         <header style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
           <div
             style={{
-              width: 76,
-              height: 76,
-              borderRadius: 18,
-              background: "rgba(17,24,39,0.04)",
-              border: `1px solid ${theme.border}`,
+              width: 220,
+              height: 88,
               display: "grid",
               placeItems: "center",
               overflow: "hidden",
@@ -264,7 +261,7 @@ export default function Home() {
             <img
               src="/hwtech-logo.png"
               alt="H&W"
-              style={{ width: 64, height: 64, objectFit: "contain" }}
+              style={{ width: 220, height: 88, objectFit: "contain" }}
             />
           </div>
           <div style={{ lineHeight: 1.15, flex: 1 }}>
