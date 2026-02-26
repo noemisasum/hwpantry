@@ -23,7 +23,13 @@ function renderRichText(text: string) {
           href={part}
           target="_blank"
           rel="noreferrer"
-          style={{ color: "#0F766E", textDecoration: "underline", fontWeight: 700 }}
+          style={{
+            color: "#0F766E",
+            textDecoration: "underline",
+            fontWeight: 700,
+            overflowWrap: "anywhere",
+            wordBreak: "break-word",
+          }}
         >
           {part}
         </a>
@@ -377,10 +383,10 @@ export default function Home() {
       setIsThinking(false);
     }
   }
-  return(
+  return (
     <main
       style={{
-        minHeight: "100vh",
+        minHeight: "100svh",
         background:
           "radial-gradient(900px 520px at 18% 12%, rgba(249,115,22,0.10), transparent 60%)," +
           "radial-gradient(900px 520px at 88% 18%, rgba(17,24,39,0.08), transparent 58%)," +
@@ -388,12 +394,12 @@ export default function Home() {
         color: theme.text,
         display: "flex",
         justifyContent: "center",
-        padding: 24,
+        padding: "clamp(12px, 3vw, 24px)",
         fontFamily:
           'ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"',
       }}
     >
-      <div style={{ width: "100%", maxWidth: 980, marginTop: 28 }}>
+      <div style={{ width: "100%", maxWidth: 980, marginTop: "clamp(8px, 3vh, 28px)" }}>
         <header
           style={{
             display: "flex",
@@ -530,7 +536,7 @@ export default function Home() {
                       background: "rgba(255,255,255,0.98)",
                       color: theme.text,
                       outline: "none",
-                      fontSize: 14,
+                      fontSize: 16,
                     }}
                   />
                   <button
@@ -552,7 +558,7 @@ export default function Home() {
                 </div>
                 {authSent ? (
                   <div style={{ marginTop: 10, fontSize: 12, color: theme.muted }}>
-                    If your email is allowed, a sign-in link has been sent. Check your inbox.
+                    A sign-in link has been sent.
                   </div>
                 ) : null}
               </div>
@@ -562,8 +568,8 @@ export default function Home() {
                   ref={scrollRef}
                   className="hp-scroll"
                   style={{
-                    height: "55vh",
-                    minHeight: 380,
+                    height: "55svh",
+                    minHeight: 260,
                     overflow: "auto",
                     display: "flex",
                     flexDirection: "column",
@@ -583,6 +589,8 @@ export default function Home() {
                     style={{
                       maxWidth: "78%",
                       whiteSpace: "pre-wrap",
+                      overflowWrap: "anywhere",
+                      wordBreak: "break-word",
                       padding: "10px 12px",
                       borderRadius: 14,
                       border: `1px solid ${theme.border}`,
@@ -657,7 +665,7 @@ export default function Home() {
                       background: "rgba(255,255,255,0.98)",
                       color: theme.text,
                       outline: "none",
-                      fontSize: 14,
+                      fontSize: 16,
                     }}
                   />
 
@@ -682,6 +690,17 @@ export default function Home() {
                   >
                     Send
                   </button>
+                </div>
+
+                <div
+                  style={{
+                    marginTop: 10,
+                    fontSize: 11,
+                    color: theme.muted,
+                    textAlign: "center",
+                  }}
+                >
+                  Powered by LumenAI
                 </div>
 
               </>
