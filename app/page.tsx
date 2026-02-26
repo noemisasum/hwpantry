@@ -366,7 +366,7 @@ export default function Home() {
               >
                 <div style={{ fontWeight: 900, fontSize: 18, marginBottom: 6 }}>Sign in</div>
                 <div style={{ fontSize: 13, color: theme.subtext, marginBottom: 12 }}>
-                  Enter your company email. We will send you a one-time sign-in link.
+                  Enter your @mitrade.com email for a one-time sign-in link.
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 10 }}>
                   <input
