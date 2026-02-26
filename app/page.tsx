@@ -130,7 +130,7 @@ export default function Home() {
       role: "assistant",
       text:
         "Hi — I’m Hugo Weaving AI.\n\nTell me what you want to buy. HKTVMall-only.\n" +
-        "• Paste a HKTVMall link, or\n• Type an item and I’ll suggest matching products (1–3) to confirm.",
+        "• Paste a HKTVMall link, or\n• Type an item and I’ll suggest matching products (A–C) to confirm.",
     },
   ]);
 
@@ -542,6 +542,8 @@ export default function Home() {
                     style={{
                       maxWidth: "78%",
                       whiteSpace: "pre-wrap",
+                      overflowWrap: "anywhere",
+                      wordBreak: "break-word",
                       padding: "10px 12px",
                       borderRadius: 14,
                       border: `1px solid ${theme.border}`,
