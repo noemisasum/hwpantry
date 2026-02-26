@@ -303,6 +303,19 @@ export default function Home() {
 
     const isSearch = looksLikeSearch(text);
 
+    // If the user replies with just a choice/quantity (e.g. “A” then later “2 please”),
+    // include the resolved HKTVMall URL in the API message so the assistant doesn’t ask for it again.
+    const choice = extractChoiceLetter(text) as keyof typeof lastSuggestions | "";
+    const choiceUrl = choice ? (lastSuggestions[choice] || "") : "";
+    const urlInText = extractFirstUrl(text);
+    const qtyInText = extractQuantity(text);
+
+    let apiMessage = text;
+    const resolvedUrl = urlInText || choiceUrl || (qtyInText > 0 ? pendingHktvUrl : "");
+    if (!urlInText && resolvedUrl && resolvedUrl.includes("hktvmall.com")) {
+      apiMessage = `${text}\n\nHKTVMall link: ${resolvedUrl}`;
+    }
+
     // Insert a temporary typing bubble
     const typing: Msg = { role: "assistant", text: isSearch ? "__SEARCHING__" : "__TYPING__" };
     setMsgs((m) => [...m, typing]);
@@ -311,7 +324,7 @@ export default function Home() {
       const r = await fetch(isSearch ? "/api/search" : "/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ message: text }),
+        body: JSON.stringify({ message: apiMessage }),
       });
 
       const j = await r.json().catch(() => ({}));
