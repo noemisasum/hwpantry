@@ -2,13 +2,27 @@ import { NextResponse } from "next/server";
 
 export const runtime = "edge";
 
+function getSessionCookie(req: Request) {
+  const cookie = req.headers.get("cookie") || "";
+  const m = cookie.match(/(?:^|;\s*)hp_session=([^;]+)/);
+  return m ? decodeURIComponent(m[1]) : "";
+}
+
 export async function POST(req: Request) {
   const MAC_API_BASE_URL = process.env.MAC_API_BASE_URL;
   const MAC_API_TOKEN = process.env.MAC_API_TOKEN;
+  const AUTH_SESSION_SECRET = process.env.AUTH_SESSION_SECRET;
 
-  if (!MAC_API_BASE_URL || !MAC_API_TOKEN) {
+  if (!MAC_API_BASE_URL || !MAC_API_TOKEN || !AUTH_SESSION_SECRET) {
     return NextResponse.json({ error: "Server not configured" }, { status: 500 });
   }
+
+  // Require auth
+  const tok = getSessionCookie(req);
+  if (!tok) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { verifyToken } = await import("@/app/lib/auth");
+  const payload = await verifyToken(AUTH_SESSION_SECRET, tok);
+  if (!payload || payload.typ !== "session") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body: unknown = await req.json().catch(() => null);
   const bodyObj = typeof body === "object" && body !== null ? (body as Record<string, unknown>) : null;

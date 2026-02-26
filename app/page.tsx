@@ -24,6 +24,9 @@ const theme = {
 export default function Home() {
   const [input, setInput] = useState("");
   const [isThinking, setIsThinking] = useState(false);
+  const [authEmail, setAuthEmail] = useState("");
+  const [authed, setAuthed] = useState<boolean>(false);
+  const [authSent, setAuthSent] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([
     {
       role: "assistant",
@@ -33,7 +36,10 @@ export default function Home() {
     },
   ]);
 
-  const canSend = useMemo(() => input.trim().length > 0 && !isThinking, [input, isThinking]);
+  const canSend = useMemo(
+    () => input.trim().length > 0 && !isThinking && authed,
+    [input, isThinking, authed],
+  );
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -41,6 +47,43 @@ export default function Home() {
     if (!el) return;
     el.scrollTop = el.scrollHeight;
   }, [msgs, isThinking]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const r = await fetch("/api/auth/me", { cache: "no-store" });
+        const j = await r.json().catch(() => ({}));
+        setAuthed(Boolean(j?.authed));
+      } catch {
+        setAuthed(false);
+      }
+    })();
+  }, []);
+
+  async function requestMagicLink() {
+    const email = authEmail.trim();
+    if (!email) return;
+    setAuthSent(false);
+    try {
+      const r = await fetch("/api/auth/request", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      if (r.ok) setAuthSent(true);
+      else setAuthSent(true);
+    } catch {
+      setAuthSent(true);
+    }
+  }
+
+  async function logout() {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      setAuthed(false);
+    }
+  }
 
   async function send() {
     const text = input.trim();
@@ -128,11 +171,31 @@ export default function Home() {
               style={{ width: 36, height: 36, objectFit: "contain" }}
             />
           </div>
-          <div style={{ lineHeight: 1.1 }}>
+          <div style={{ lineHeight: 1.1, flex: 1 }}>
             <div style={{ fontSize: 18, fontWeight: 900 }}>HW Pantry</div>
             <div style={{ fontSize: 13, color: theme.subtext }}>
-              HKTVMall-only pantry orders · Monthly cutoff by HK working days
+              HKTVMall-only pantry orders
             </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            {authed ? (
+              <button
+                type="button"
+                onClick={logout}
+                style={{
+                  fontSize: 12,
+                  color: "rgba(17,24,39,0.72)",
+                  border: `1px solid ${theme.border}`,
+                  padding: "7px 10px",
+                  borderRadius: 999,
+                  background: "rgba(255,255,255,0.70)",
+                  cursor: "pointer",
+                }}
+              >
+                Sign out
+              </button>
+            ) : null}
           </div>
         </header>
 
@@ -183,6 +246,61 @@ export default function Home() {
           </div>
 
           <div style={{ padding: 16 }}>
+            {!authed ? (
+              <div
+                style={{
+                  marginBottom: 12,
+                  padding: 14,
+                  borderRadius: 14,
+                  border: `1px solid ${theme.border}`,
+                  background: "rgba(255,255,255,0.85)",
+                }}
+              >
+                <div style={{ fontWeight: 800, marginBottom: 6 }}>Sign in to start</div>
+                <div style={{ fontSize: 13, color: theme.subtext, marginBottom: 10 }}>
+                  Enter your company email to receive a magic sign-in link.
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 10 }}>
+                  <input
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    placeholder="you@mitrade.com"
+                    style={{
+                      width: "100%",
+                      padding: "12px 12px",
+                      borderRadius: 12,
+                      border: `1px solid ${theme.border}`,
+                      background: "rgba(255,255,255,0.92)",
+                      color: theme.text,
+                      outline: "none",
+                      fontSize: 14,
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={requestMagicLink}
+                    style={{
+                      padding: "12px 14px",
+                      borderRadius: 12,
+                      border: `1px solid rgba(249,115,22,0.55)`,
+                      background: `linear-gradient(180deg, ${theme.userGradA}, ${theme.userGradB})`,
+                      color: "#1F2937",
+                      fontWeight: 900,
+                      cursor: "pointer",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    Send link
+                  </button>
+                </div>
+                {authSent ? (
+                  <div style={{ marginTop: 10, fontSize: 12, color: theme.muted }}>
+                    If the email is allowed, a sign-in link has been sent. Check your inbox.
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
             <div
               ref={scrollRef}
               className="hp-scroll"
