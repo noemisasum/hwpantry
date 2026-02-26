@@ -33,7 +33,7 @@ export async function POST(req: Request) {
   }
 
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 25_000);
+  const t = setTimeout(() => ctrl.abort(), 35_000);
 
   try {
     const upstream = await fetch(`${MAC_API_BASE_URL.replace(/\/+$/, "")}/chat`, {
