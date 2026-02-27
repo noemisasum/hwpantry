@@ -141,7 +141,11 @@ export default function Home() {
   );
 
   function looksLikeSearch(text: string) {
-    return /\b(find|search|links?)\b/i.test(text);
+    // “Search mode” means: the user is asking us to propose products / find links.
+    // We route this to /api/search which has a longer upstream timeout.
+    return /\b(find|search|look\s*up|links?|suggest|suggestions?|recommend|recommendations?|options?|propose|shortlist)\b/i.test(
+      text,
+    );
   }
 
   function extractFirstUrl(text: string) {
@@ -302,7 +306,14 @@ export default function Home() {
       setMsgs((m) => [...m, { role: "assistant", text: `Recorded request: ${capturedId}` }]);
     }
 
-    const isSearch = looksLikeSearch(text);
+    const isGreetingOnly = /^\s*(hi|hello|hey)(\b|\s*[!.?])\s*$/i.test(text);
+    const isSearch =
+      !isGreetingOnly &&
+      (looksLikeSearch(text) ||
+        // Default to search if the user is describing an item (no URL) and we're not in the middle of a choose+qty flow.
+        (!extractFirstUrl(text) &&
+          !extractChoiceLetter(text) &&
+          !(extractQuantity(text) > 0 && pendingHktvUrl)));
 
     // If the user replies with just a choice/quantity (e.g. “A” then later “2 please”),
     // include the resolved HKTVMall URL in the API message so the assistant doesn’t ask for it again.
