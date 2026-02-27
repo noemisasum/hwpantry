@@ -127,6 +127,81 @@ export default function Home() {
   const [pendingHktvUrl, setPendingHktvUrl] = useState<string>("");
   const [uiAlert, setUiAlert] = useState<string>("");
   const [lastSuggestions, setLastSuggestions] = useState<{ A?: string; B?: string; C?: string }>({});
+  type OrderRow = {
+    request_id?: string;
+    created_at?: string;
+    requester?: string;
+    channel?: string;
+    free_text?: string;
+    category?: string;
+    suggested_links?: string;
+    hktvmall_url?: string;
+    product_name?: string;
+    variant?: string;
+    pack_size?: string;
+    quantity?: string;
+    status?: string;
+    notes?: string;
+    updated_at?: string;
+    cancel_reason?: string;
+    cancelled_at?: string;
+  };
+
+  const [ordersOpen, setOrdersOpen] = useState(false);
+  const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersErr, setOrdersErr] = useState<string>("");
+
+  async function loadOrders() {
+    if (ordersLoading) return;
+    setOrdersLoading(true);
+    setOrdersErr("");
+    try {
+      const r = await fetch("/api/orders?limit=200", { method: "GET" });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setOrdersErr(j?.error || "Failed to load orders");
+        setOrders([]);
+        return;
+      }
+      setOrders(Array.isArray(j?.orders) ? j.orders : []);
+    } catch (e: unknown) {
+      setOrdersErr(e instanceof Error ? e.message : String(e));
+      setOrders([]);
+    } finally {
+      setOrdersLoading(false);
+    }
+  }
+
+  async function cancelOrder(request_id: string) {
+    if (!request_id) return;
+    try {
+      const r = await fetch("/api/orders/cancel", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ request_id }),
+      });
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}));
+        setUiAlert(j?.error || "Cancel failed");
+        setTimeout(() => setUiAlert(""), 7000);
+        return;
+      }
+      await loadOrders();
+    } catch {
+      setUiAlert("Cancel failed (network error)");
+      setTimeout(() => setUiAlert(""), 7000);
+    }
+  }
+
+  useEffect(() => {
+    if (!ordersOpen) return;
+    void loadOrders();
+    const id = setInterval(() => void loadOrders(), 8000);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ordersOpen]);
+
   const [msgs, setMsgs] = useState<Msg[]>([
     {
       role: "assistant",
@@ -450,6 +525,24 @@ export default function Home() {
                     <span style={{ fontWeight: 800, color: "rgba(17,24,39,0.78)" }}>{signedInAs}</span>
                   </div>
                 ) : null}
+
+                <button
+                  type="button"
+                  onClick={() => setOrdersOpen(true)}
+                  style={{
+                    fontSize: 12,
+                    color: "rgba(17,24,39,0.72)",
+                    border: `1px solid ${theme.border}`,
+                    padding: "7px 10px",
+                    borderRadius: 999,
+                    background: "rgba(255,255,255,0.70)",
+                    cursor: "pointer",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  View orders
+                </button>
+
                 <button
                   type="button"
                   onClick={logout}
@@ -469,6 +562,163 @@ export default function Home() {
             ) : null}
           </div>
         </header>
+
+        {ordersOpen ? (
+          <div
+            role="dialog"
+            aria-modal="true"
+            style={{
+              position: "fixed",
+              inset: 0,
+              background: "rgba(17,24,39,0.35)",
+              display: "grid",
+              placeItems: "center",
+              padding: 16,
+              zIndex: 50,
+            }}
+            onClick={() => setOrdersOpen(false)}
+          >
+            <div
+              style={{
+                width: "min(980px, 96vw)",
+                maxHeight: "80vh",
+                overflow: "auto",
+                borderRadius: 18,
+                border: `1px solid ${theme.border}`,
+                background: "rgba(255,255,255,0.98)",
+                boxShadow: "0 22px 60px rgba(17,24,39,0.18)",
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  padding: "14px 16px",
+                  borderBottom: `1px solid ${theme.border}`,
+                }}
+              >
+                <div style={{ fontWeight: 900 }}>Orders</div>
+                <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                  <button
+                    type="button"
+                    onClick={loadOrders}
+                    style={{
+                      fontSize: 12,
+                      border: `1px solid ${theme.border}`,
+                      padding: "7px 10px",
+                      borderRadius: 999,
+                      background: "rgba(255,255,255,0.80)",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Refresh
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOrdersOpen(false)}
+                    style={{
+                      fontSize: 12,
+                      border: `1px solid ${theme.border}`,
+                      padding: "7px 10px",
+                      borderRadius: 999,
+                      background: "rgba(255,255,255,0.80)",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ padding: 16 }}>
+                {ordersErr ? (
+                  <div style={{ color: "rgba(185,28,28,0.85)", fontSize: 13, marginBottom: 10 }}>
+                    {ordersErr}
+                  </div>
+                ) : null}
+
+                {ordersLoading ? (
+                  <div style={{ fontSize: 13, color: theme.subtext }}>Loading…</div>
+                ) : null}
+
+                {!ordersLoading && !orders.length ? (
+                  <div style={{ fontSize: 13, color: theme.subtext }}>No orders found.</div>
+                ) : null}
+
+                <div style={{ display: "grid", gap: 10 }}>
+                  {orders.map((o) => {
+                    const rid = String(o?.request_id || "");
+                    const status = String(o?.status || "").toUpperCase();
+                    const isCancelled = status === "CANCELLED";
+                    const title = String(o?.product_name || "") || String(o?.free_text || "") || "(item)";
+                    const qty = String(o?.quantity || "");
+                    const url = String(o?.hktvmall_url || "");
+                    const who = String(o?.requester || "");
+                    const when = String(o?.created_at || "");
+                    const cancelReason = String(o?.cancel_reason || "");
+
+                    return (
+                      <div
+                        key={rid}
+                        style={{
+                          border: `1px solid ${theme.border}`,
+                          borderRadius: 14,
+                          padding: "10px 12px",
+                          background: isCancelled ? "rgba(17,24,39,0.04)" : "rgba(255,255,255,0.95)",
+                          opacity: isCancelled ? 0.75 : 1,
+                          display: "grid",
+                          gridTemplateColumns: "1fr auto",
+                          gap: 12,
+                          alignItems: "start",
+                        }}
+                      >
+                        <div style={{ display: "grid", gap: 4 }}>
+                          <div style={{ fontWeight: 900, fontSize: 13 }}>
+                            {title} {qty ? <span style={{ fontWeight: 800, color: theme.subtext }}>×{qty}</span> : null}
+                          </div>
+                          <div style={{ fontSize: 12, color: theme.subtext }}>
+                            {rid} · {who} · {when} · {status || ""}
+                          </div>
+                          {url ? (
+                            <a href={url} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: theme.accent }}>
+                              Open HKTVMall
+                            </a>
+                          ) : null}
+                          {isCancelled && cancelReason ? (
+                            <div style={{ fontSize: 12, color: theme.subtext }}>⟂ {cancelReason}</div>
+                          ) : null}
+                        </div>
+
+                        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                          <button
+                            type="button"
+                            disabled={isCancelled}
+                            onClick={() => cancelOrder(rid)}
+                            title={isCancelled ? "Already cancelled" : "Cancel order"}
+                            style={{
+                              width: 34,
+                              height: 34,
+                              borderRadius: 10,
+                              border: `1px solid ${theme.border}`,
+                              background: isCancelled ? "rgba(255,255,255,0.70)" : "rgba(255,255,255,0.95)",
+                              cursor: isCancelled ? "not-allowed" : "pointer",
+                              fontWeight: 900,
+                              color: "rgba(185,28,28,0.85)",
+                            }}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         <section
           style={{

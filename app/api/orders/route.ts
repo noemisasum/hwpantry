@@ -1,0 +1,55 @@
+import { NextResponse } from "next/server";
+
+export const runtime = "edge";
+
+function getSessionCookie(req: Request) {
+  const cookie = req.headers.get("cookie") || "";
+  const m = cookie.match(/(?:^|;\s*)hp_session=([^;]+)/);
+  return m ? decodeURIComponent(m[1]) : "";
+}
+
+export async function GET(req: Request) {
+  const MAC_API_BASE_URL = process.env.MAC_API_BASE_URL;
+  const MAC_API_TOKEN = process.env.MAC_API_TOKEN;
+  const AUTH_SESSION_SECRET = process.env.AUTH_SESSION_SECRET;
+
+  if (!MAC_API_BASE_URL || !MAC_API_TOKEN || !AUTH_SESSION_SECRET) {
+    return NextResponse.json({ error: "Server not configured" }, { status: 500 });
+  }
+
+  const tok = getSessionCookie(req);
+  if (!tok) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { verifyToken } = await import("@/app/lib/auth");
+  const payload = await verifyToken(AUTH_SESSION_SECRET, tok);
+  if (!payload || payload.typ !== "session") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const url = new URL(req.url);
+  const limit = url.searchParams.get("limit") || "200";
+
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 35_000);
+
+  try {
+    const upstream = await fetch(`${MAC_API_BASE_URL.replace(/\/+$/, "")}/orders?limit=${encodeURIComponent(limit)}`, {
+      method: "GET",
+      headers: {
+        authorization: `Bearer ${MAC_API_TOKEN}`,
+      },
+      signal: ctrl.signal,
+    });
+
+    const text = await upstream.text();
+    return new Response(text, {
+      status: upstream.status,
+      headers: {
+        "content-type": upstream.headers.get("content-type") || "application/json",
+        "cache-control": "no-store",
+      },
+    });
+  } catch (e: unknown) {
+    const detail = e instanceof Error ? e.message : String(e);
+    return NextResponse.json({ error: "Upstream error", detail }, { status: 502 });
+  } finally {
+    clearTimeout(t);
+  }
+}
