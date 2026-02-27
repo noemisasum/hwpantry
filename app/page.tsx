@@ -632,27 +632,49 @@ export default function Home() {
                 </div>
               </div>
 
-              <div style={{ padding: 16 }}>
+              <div style={{ padding: 16, position: "relative" }}>
                 {ordersErr ? (
                   <div style={{ color: "rgba(185,28,28,0.85)", fontSize: 13, marginBottom: 10 }}>
                     {ordersErr}
                   </div>
                 ) : null}
 
-                {ordersLoading ? (
-                  <div style={{ fontSize: 13, color: theme.subtext }}>Loading…</div>
-                ) : null}
-
                 {!ordersLoading && !orders.length ? (
                   <div style={{ fontSize: 13, color: theme.subtext }}>No orders found.</div>
                 ) : null}
 
-                <div style={{ display: "grid", gap: 10 }}>
+                {ordersLoading ? (
+                  <div
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      background: "rgba(255,255,255,0.72)",
+                      borderRadius: 12,
+                      display: "grid",
+                      placeItems: "center",
+                      pointerEvents: "none",
+                    }}
+                    aria-label="Loading orders"
+                  >
+                    <div style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+                      <span className="hp-typing" aria-hidden>
+                        <span />
+                        <span />
+                        <span />
+                      </span>
+                      <span style={{ fontSize: 13, fontWeight: 800, color: "rgba(17,24,39,0.72)" }}>
+                        Refreshing…
+                      </span>
+                    </div>
+                  </div>
+                ) : null}
+
+                <div style={{ display: "grid", gap: 10, minHeight: 180 }}>
                   {orders.map((o) => {
                     const rid = String(o?.request_id || "");
                     const status = String(o?.status || "").toUpperCase();
                     const isCancelled = status === "CANCELLED";
-                    const title = String(o?.product_name || "") || String(o?.free_text || "") || "(item)";
+                    const title = String(o?.product_name || "") || String(o?.free_text || "");
                     const qty = String(o?.quantity || "");
                     const url = String(o?.hktvmall_url || "");
                     const who = String(o?.requester || "");
@@ -676,7 +698,21 @@ export default function Home() {
                       >
                         <div style={{ display: "grid", gap: 4 }}>
                           <div style={{ fontWeight: 900, fontSize: 13 }}>
-                            {title} {qty ? <span style={{ fontWeight: 800, color: theme.subtext }}>×{qty}</span> : null}
+                            {title ? (
+                              title
+                            ) : url ? (
+                              <a
+                                href={url}
+                                target="_blank"
+                                rel="noreferrer"
+                                style={{ color: theme.accent, textDecoration: "none" }}
+                              >
+                                {url}
+                              </a>
+                            ) : (
+                              "(item)"
+                            )}
+                            {qty ? <span style={{ fontWeight: 800, color: theme.subtext }}> ×{qty}</span> : null}
                           </div>
                           <div style={{ fontSize: 12, color: theme.subtext }}>
                             {rid} · {who} · {when} · {status || ""}
