@@ -566,23 +566,7 @@ export default function Home() {
                   </div>
                 ) : null}
 
-                <button
-                  type="button"
-                  onClick={() => setOrdersOpen(true)}
-                  style={{
-                    fontSize: 12,
-                    color: "rgba(17,24,39,0.72)",
-                    border: `1px solid ${theme.border}`,
-                    padding: "7px 10px",
-                    borderRadius: 999,
-                    background: "rgba(255,255,255,0.70)",
-                    cursor: "pointer",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  View Requests
-                </button>
-
+                {/* View Requests button moved to the Pantry Requests bar */}
                 <button
                   type="button"
                   onClick={logout}
@@ -622,11 +606,13 @@ export default function Home() {
               style={{
                 width: "min(980px, 96vw)",
                 maxHeight: "80vh",
-                overflow: "auto",
+                overflow: "hidden",
                 borderRadius: 18,
                 border: `1px solid ${theme.border}`,
                 background: "rgba(255,255,255,0.98)",
                 boxShadow: "0 22px 60px rgba(17,24,39,0.18)",
+                display: "flex",
+                flexDirection: "column",
               }}
               onClick={(e) => e.stopPropagation()}
             >
@@ -637,6 +623,10 @@ export default function Home() {
                   justifyContent: "space-between",
                   padding: "14px 16px",
                   borderBottom: `1px solid ${theme.border}`,
+                  position: "sticky",
+                  top: 0,
+                  background: "rgba(255,255,255,0.98)",
+                  zIndex: 1,
                 }}
               >
                 <div style={{ fontWeight: 900 }}>Requests</div>
@@ -672,7 +662,7 @@ export default function Home() {
                 </div>
               </div>
 
-              <div style={{ padding: 16, position: "relative" }}>
+              <div style={{ padding: 16, position: "relative", overflow: "auto" }}>
                 {ordersErr ? (
                   <div style={{ color: "rgba(185,28,28,0.85)", fontSize: 13, marginBottom: 10 }}>
                     {ordersErr}
@@ -822,10 +812,9 @@ export default function Home() {
                 Pantry Requests
               </div>
 
-              <a
-                href="https://www.hktvmall.com/hktv/en/search_a"
-                target="_blank"
-                rel="noreferrer"
+              <button
+                type="button"
+                onClick={() => setOrdersOpen(true)}
                 style={{
                   fontSize: 12,
                   color: "rgba(17,24,39,0.78)",
@@ -834,10 +823,11 @@ export default function Home() {
                   padding: "7px 10px",
                   borderRadius: 999,
                   background: "rgba(255,255,255,0.85)",
+                  cursor: "pointer",
                 }}
               >
-                View Orders
-              </a>
+                View Requests
+              </button>
             </div>
           ) : null}
 
