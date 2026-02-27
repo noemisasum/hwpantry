@@ -208,6 +208,40 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ordersOpen]);
 
+  function parseHktTimestamp(s: string) {
+    // created_at comes back like "YYYY-MM-DD HH:MM:SS" (HKT). Interpret as +08:00.
+    const t = (s || "").trim();
+    if (!t) return NaN;
+    const iso = t.includes("T") ? t : t.replace(" ", "T");
+    const withTz = /[zZ]|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}+08:00`;
+    const ms = Date.parse(withTz);
+    return ms;
+  }
+
+  function cutoffMsForHktMonthEnd(year: number, month1to12: number) {
+    // Cutoff is month-end 23:59 HKT == 15:59 UTC
+    const lastDay = new Date(Date.UTC(year, month1to12, 0)).getUTCDate();
+    return Date.UTC(year, month1to12 - 1, lastDay, 15, 59, 0);
+  }
+
+  const cycleOrders = useMemo(() => {
+    const { y, m } = getHKTDateParts(new Date());
+    const currCutoff = cutoffMsForHktMonthEnd(y, m);
+    let py = y;
+    let pm = m - 1;
+    if (pm <= 0) {
+      pm = 12;
+      py -= 1;
+    }
+    const prevCutoff = cutoffMsForHktMonthEnd(py, pm);
+
+    return (orders || []).filter((o) => {
+      const ms = parseHktTimestamp(String(o?.created_at || ""));
+      if (!Number.isFinite(ms)) return false;
+      return ms > prevCutoff && ms <= currCutoff;
+    });
+  }, [orders]);
+
   const [msgs, setMsgs] = useState<Msg[]>([
     {
       role: "assistant",
@@ -638,27 +672,49 @@ export default function Home() {
                 </div>
               </div>
 
-              <div style={{ padding: 16 }}>
+              <div style={{ padding: 16, position: "relative" }}>
                 {ordersErr ? (
                   <div style={{ color: "rgba(185,28,28,0.85)", fontSize: 13, marginBottom: 10 }}>
                     {ordersErr}
                   </div>
                 ) : null}
 
+                {!ordersLoading && !cycleOrders.length ? (
+                  <div style={{ fontSize: 13, color: theme.subtext }}>No orders found for the current order cycle.</div>
+                ) : null}
+
                 {ordersLoading ? (
-                  <div style={{ fontSize: 13, color: theme.subtext }}>Loading…</div>
+                  <div
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      background: "rgba(255,255,255,0.72)",
+                      borderRadius: 12,
+                      display: "grid",
+                      placeItems: "center",
+                      pointerEvents: "none",
+                    }}
+                    aria-label="Loading orders"
+                  >
+                    <div style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+                      <span className="hp-typing" aria-hidden>
+                        <span />
+                        <span />
+                        <span />
+                      </span>
+                      <span style={{ fontSize: 13, fontWeight: 800, color: "rgba(17,24,39,0.72)" }}>
+                        Refreshing…
+                      </span>
+                    </div>
+                  </div>
                 ) : null}
 
-                {!ordersLoading && !orders.length ? (
-                  <div style={{ fontSize: 13, color: theme.subtext }}>No orders found.</div>
-                ) : null}
-
-                <div style={{ display: "grid", gap: 10 }}>
-                  {orders.map((o) => {
+                <div style={{ display: "grid", gap: 10, minHeight: 180 }}>
+                  {cycleOrders.map((o) => {
                     const rid = String(o?.request_id || "");
                     const status = String(o?.status || "").toUpperCase();
                     const isCancelled = status === "CANCELLED";
-                    const title = String(o?.product_name || "") || String(o?.free_text || "") || "(item)";
+                    const title = String(o?.product_name || "") || String(o?.free_text || "");
                     const qty = String(o?.quantity || "");
                     const url = String(o?.hktvmall_url || "");
                     const who = String(o?.requester || "");
@@ -682,7 +738,21 @@ export default function Home() {
                       >
                         <div style={{ display: "grid", gap: 4 }}>
                           <div style={{ fontWeight: 900, fontSize: 13 }}>
-                            {title} {qty ? <span style={{ fontWeight: 800, color: theme.subtext }}>×{qty}</span> : null}
+                            {title ? (
+                              title
+                            ) : url ? (
+                              <a
+                                href={url}
+                                target="_blank"
+                                rel="noreferrer"
+                                style={{ color: theme.accent, textDecoration: "none" }}
+                              >
+                                {url}
+                              </a>
+                            ) : (
+                              "(item)"
+                            )}
+                            {qty ? <span style={{ fontWeight: 800, color: theme.subtext }}> ×{qty}</span> : null}
                           </div>
                           <div style={{ fontSize: 12, color: theme.subtext }}>
                             {rid} · {who} · {when} · {status || ""}
@@ -693,7 +763,7 @@ export default function Home() {
                             </a>
                           ) : null}
                           {isCancelled && cancelReason ? (
-                            <div style={{ fontSize: 12, color: theme.subtext }}>⟂ {cancelReason}</div>
+                            <div style={{ fontSize: 12, color: theme.subtext }}>{cancelReason}</div>
                           ) : null}
                         </div>
 
