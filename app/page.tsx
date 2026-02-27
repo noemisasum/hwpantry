@@ -131,6 +131,7 @@ export default function Home() {
   const [signedInAs, setSignedInAs] = useState<string>("");
   const [authSent, setAuthSent] = useState(false);
   const [pendingHktvUrl, setPendingHktvUrl] = useState<string>("");
+  const [uiAlert, setUiAlert] = useState<string>("");
   const [lastSuggestions, setLastSuggestions] = useState<{ A?: string; B?: string; C?: string }>({});
   const [msgs, setMsgs] = useState<Msg[]>([
     {
@@ -146,7 +147,11 @@ export default function Home() {
   );
 
   function looksLikeSearch(text: string) {
-    return /\b(find|search|links?)\b/i.test(text);
+    // “Search mode” means: the user is asking us to propose products / find links.
+    // We route this to /api/search which has a longer upstream timeout.
+    return /\b(find|search|look\s*up|links?|suggest|suggestions?|recommend|recommendations?|options?|propose|shortlist)\b/i.test(
+      text,
+    );
   }
 
   function extractFirstUrl(text: string) {
@@ -307,7 +312,14 @@ export default function Home() {
       setMsgs((m) => [...m, { role: "assistant", text: `Recorded request: ${capturedId}` }]);
     }
 
-    const isSearch = looksLikeSearch(text);
+    const isGreetingOnly = /^\s*(hi|hello|hey)(\b|\s*[!.?])\s*$/i.test(text);
+    const isSearch =
+      !isGreetingOnly &&
+      (looksLikeSearch(text) ||
+        // Default to search if the user is describing an item (no URL) and we're not in the middle of a choose+qty flow.
+        (!extractFirstUrl(text) &&
+          !extractChoiceLetter(text) &&
+          !(extractQuantity(text) > 0 && pendingHktvUrl)));
 
     // If the user replies with just a choice/quantity (e.g. “A” then later “2 please”),
     // include the resolved HKTVMall URL in the API message so the assistant doesn’t ask for it again.
@@ -335,7 +347,7 @@ export default function Home() {
 
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
-        const detail = j && (j.error || j.detail) ? `\n\n(${j.error || j.detail})` : "";
+        // Production UX: show a UI banner instead of polluting the chat with internal/server errors.
         setMsgs((m) => {
           const mm = [...m];
           if (
@@ -343,9 +355,10 @@ export default function Home() {
             (mm[mm.length - 1].text === "__TYPING__" || mm[mm.length - 1].text === "__SEARCHING__")
           )
             mm.pop();
-          mm.push({ role: "assistant", text: `Server error.${detail}` });
           return mm;
         });
+        setUiAlert("Can't reach the assistant right now. Please try again (or paste an HKTVMall link + quantity to record immediately)." );
+        setTimeout(() => setUiAlert(""), 9000);
         return;
       }
 
@@ -368,7 +381,6 @@ export default function Home() {
         return mm;
       });
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e);
       setMsgs((m) => {
         const mm = [...m];
         if (
@@ -376,9 +388,10 @@ export default function Home() {
           (mm[mm.length - 1].text === "__TYPING__" || mm[mm.length - 1].text === "__SEARCHING__")
         )
           mm.pop();
-        mm.push({ role: "assistant", text: `Network error. (${msg})` });
         return mm;
       });
+      setUiAlert("Network error. Please retry.");
+      setTimeout(() => setUiAlert(""), 9000);
     } finally {
       setIsThinking(false);
     }
@@ -509,6 +522,22 @@ export default function Home() {
           ) : null}
 
           <div style={{ padding: 16 }}>
+            {uiAlert ? (
+              <div
+                style={{
+                  marginBottom: 12,
+                  padding: "10px 12px",
+                  borderRadius: 12,
+                  border: `1px solid ${theme.border}`,
+                  background: "rgba(249,115,22,0.10)",
+                  color: "rgba(17,24,39,0.85)",
+                  fontSize: 13,
+                  fontWeight: 700,
+                }}
+              >
+                {uiAlert}
+              </div>
+            ) : null}
             {!authed ? (
               <div
                 style={{
