@@ -580,7 +580,7 @@ export default function Home() {
                     whiteSpace: "nowrap",
                   }}
                 >
-                  View orders
+                  View Requests
                 </button>
 
                 <button
@@ -639,7 +639,7 @@ export default function Home() {
                   borderBottom: `1px solid ${theme.border}`,
                 }}
               >
-                <div style={{ fontWeight: 900 }}>Orders</div>
+                <div style={{ fontWeight: 900 }}>Requests</div>
                 <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                   <button
                     type="button"
@@ -759,7 +759,7 @@ export default function Home() {
                           </div>
                           {url ? (
                             <a href={url} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: theme.accent }}>
-                              Open HKTVMall
+                              View Requests
                             </a>
                           ) : null}
                           {isCancelled && cancelReason ? (
@@ -836,7 +836,7 @@ export default function Home() {
                   background: "rgba(255,255,255,0.85)",
                 }}
               >
-                Open HKTVMall
+                View Orders
               </a>
             </div>
           ) : null}
