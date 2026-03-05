@@ -729,6 +729,7 @@ export default function Home() {
                     const rid = String(o?.request_id || "");
                     const status = String(o?.status || "").toUpperCase();
                     const isCancelled = status === "CANCELLED";
+                    const statusLabel = status === "CONFIRMED" ? "REQUESTED" : status;
                     const title = String(o?.product_name || "") || String(o?.free_text || "");
                     const qty = String(o?.quantity || "");
                     const url = String(o?.hktvmall_url || "");
@@ -746,13 +747,13 @@ export default function Home() {
                           background: isCancelled ? "rgba(17,24,39,0.04)" : "rgba(255,255,255,0.95)",
                           opacity: isCancelled ? 0.75 : 1,
                           display: "grid",
-                          gridTemplateColumns: "1fr auto",
+                          gridTemplateColumns: "minmax(0, 1fr) auto",
                           gap: 12,
                           alignItems: "start",
                         }}
                       >
                         <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
-                          <div style={{ fontWeight: 900, fontSize: 13 }}>
+                          <div style={{ fontWeight: 900, fontSize: 13, paddingRight: 6 }}>
                             {title ? (
                               title
                             ) : url ? (
@@ -766,6 +767,7 @@ export default function Home() {
                                   textDecoration: "none",
                                   display: "block",
                                   maxWidth: "100%",
+                                  paddingRight: 6,
                                   overflow: "hidden",
                                   textOverflow: "ellipsis",
                                   whiteSpace: "nowrap",
@@ -779,7 +781,7 @@ export default function Home() {
                             {qty ? <span style={{ fontWeight: 800, color: theme.subtext }}> ×{qty}</span> : null}
                           </div>
                           <div style={{ fontSize: 12, color: theme.subtext }}>
-                            {rid} · {who} · {when} · {status || ""}
+                            {rid} · {who} · {when} · {statusLabel || ""}
                           </div>
                           {null}
                           {isCancelled && cancelReason ? (
