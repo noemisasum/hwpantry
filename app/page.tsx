@@ -278,9 +278,8 @@ export default function Home() {
     if (m2) return parseInt(m2[1], 10);
     const m3 = text.match(/\b(\d{1,3})\s*(?:packs?|cases?)\b/i);
     if (m3) return parseInt(m3[1], 10);
-    // Fallback: a standalone small integer (1-99)
-    const m4 = text.match(/\b([1-9]\d?)\b/);
-    return m4 ? parseInt(m4[1], 10) : 0;
+    // No implicit numeric fallback; URLs/product codes often contain numbers.
+    return 0;
   }
 
   function extractChoiceLetter(text: string) {
@@ -306,9 +305,13 @@ export default function Home() {
     const chosenFromSuggestions = choice ? (lastSuggestions[choice] || "") : "";
 
     const url = (urlHint || "").trim() || chosenFromSuggestions || extractFirstUrl(text);
-    const qty = extractQuantity(text);
+    let qty = extractQuantity(text);
 
     const isHktv = url.includes("hktvmall.com");
+    // If a HKTVMall URL is provided but no quantity is specified, default to 1.
+    if (isHktv && (!qty || qty <= 0)) qty = 1;
+    // Safety cap: avoid accidental huge quantities from copy/paste mistakes.
+    if (qty > 20) return null;
     if (url && isHktv) setPendingHktvUrl(url);
 
     const finalUrl = isHktv ? url : pendingHktvUrl;
