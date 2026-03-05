@@ -687,7 +687,7 @@ export default function Home() {
                 </div>
               </div>
 
-              <div style={{ padding: 16, position: "relative", overflow: "auto" }}>
+              <div style={{ padding: 16, position: "relative", overflow: "auto", overflowX: "hidden" }}>
                 {ordersErr ? (
                   <div style={{ color: "rgba(185,28,28,0.85)", fontSize: 13, marginBottom: 10 }}>
                     {ordersErr}
@@ -751,7 +751,7 @@ export default function Home() {
                           alignItems: "start",
                         }}
                       >
-                        <div style={{ display: "grid", gap: 4 }}>
+                        <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
                           <div style={{ fontWeight: 900, fontSize: 13 }}>
                             {title ? (
                               title
@@ -760,7 +760,16 @@ export default function Home() {
                                 href={url}
                                 target="_blank"
                                 rel="noreferrer"
-                                style={{ color: theme.accent, textDecoration: "none" }}
+                                title={url}
+                                style={{
+                                  color: theme.accent,
+                                  textDecoration: "none",
+                                  display: "block",
+                                  maxWidth: "100%",
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                  whiteSpace: "nowrap",
+                                }}
                               >
                                 {url}
                               </a>
@@ -772,11 +781,7 @@ export default function Home() {
                           <div style={{ fontSize: 12, color: theme.subtext }}>
                             {rid} · {who} · {when} · {status || ""}
                           </div>
-                          {url ? (
-                            <a href={url} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: theme.accent }}>
-                              View Requests
-                            </a>
-                          ) : null}
+                          {null}
                           {isCancelled && cancelReason ? (
                             <div style={{ fontSize: 12, color: theme.subtext }}>{cancelReason}</div>
                           ) : null}
