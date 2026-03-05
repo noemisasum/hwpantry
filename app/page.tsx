@@ -754,9 +754,7 @@ export default function Home() {
                       >
                         <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
                           <div style={{ fontWeight: 900, fontSize: 13, paddingRight: 6, minWidth: 0, overflow: "hidden" }}>
-                            {title ? (
-                              title
-                            ) : url ? (
+                            {url ? (
                               <a
                                 href={url}
                                 target="_blank"
@@ -773,10 +771,10 @@ export default function Home() {
                                   whiteSpace: "nowrap",
                                 }}
                               >
-                                {url}
+                                {title || url}
                               </a>
                             ) : (
-                              "(item)"
+                              title || "(item)"
                             )}
                             {qty ? <span style={{ fontWeight: 800, color: theme.subtext }}> ×{qty}</span> : null}
                           </div>
