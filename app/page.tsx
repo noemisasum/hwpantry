@@ -278,9 +278,8 @@ export default function Home() {
     if (m2) return parseInt(m2[1], 10);
     const m3 = text.match(/\b(\d{1,3})\s*(?:packs?|cases?)\b/i);
     if (m3) return parseInt(m3[1], 10);
-    // Fallback: a standalone small integer (1-99)
-    const m4 = text.match(/\b([1-9]\d?)\b/);
-    return m4 ? parseInt(m4[1], 10) : 0;
+    // No implicit numeric fallback; URLs/product codes often contain numbers.
+    return 0;
   }
 
   function extractChoiceLetter(text: string) {
@@ -306,35 +305,61 @@ export default function Home() {
     const chosenFromSuggestions = choice ? (lastSuggestions[choice] || "") : "";
 
     const url = (urlHint || "").trim() || chosenFromSuggestions || extractFirstUrl(text);
-    const qty = extractQuantity(text);
+    let qty = extractQuantity(text);
 
     const isHktv = url.includes("hktvmall.com");
     if (url && isHktv) setPendingHktvUrl(url);
 
     const finalUrl = isHktv ? url : pendingHktvUrl;
-    if (!finalUrl || !finalUrl.includes("hktvmall.com")) return null;
-    if (!qty || qty <= 0) return null;
+    const finalIsHktv = finalUrl.includes("hktvmall.com");
 
-    // Append confirmed order (best-effort)
+    if (!finalUrl || !finalIsHktv) return null;
+
+    // Default quantity = 1 when a HKTVMall link is present but no quantity is specified.
+    if (!qty || qty <= 0) qty = 1;
+
+    // Safety cap: avoid accidental huge quantities.
+    if (qty > 20) return null;
+
+    // Append confirmed order (reliable): retry once + idempotency.
     const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 35_000);
+    const t = setTimeout(() => ctrl.abort(), 20_000);
     setIsRecording(true);
 
+    const month = new Date().toISOString().slice(0, 7); // YYYY-MM
+    const idemKey = `${signedInAs || ""}|${finalUrl}|${qty}|${month}`;
+
     try {
-      const r = await fetch("/api/order", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ hktvmall_url: finalUrl, quantity: qty }),
-        signal: ctrl.signal,
-      });
-      const j = await r.json().catch(() => ({}));
-      if (r.ok && j?.request_id) {
-        // reset pending url after successful capture
-        setPendingHktvUrl("");
-        return String(j.request_id);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const r = await fetch("/api/order", {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "idempotency-key": idemKey,
+            },
+            body: JSON.stringify({
+              hktvmall_url: finalUrl,
+              quantity: qty,
+              requester: signedInAs || "",
+              channel: "web",
+            }),
+            signal: ctrl.signal,
+          });
+
+          const j = await r.json().catch(() => ({}));
+          if (r.ok && j?.request_id) {
+            // reset pending url after successful capture
+            setPendingHktvUrl("");
+            return String(j.request_id);
+          }
+        } catch {
+          // fallthrough to retry
+        }
+
+        // retry once after a short delay
+        if (attempt === 0) await new Promise((res) => setTimeout(res, 650));
       }
-    } catch {
-      // ignore
     } finally {
       clearTimeout(t);
       setIsRecording(false);
