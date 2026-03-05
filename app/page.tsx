@@ -451,7 +451,7 @@ export default function Home() {
       const r = await fetch(isSearch ? "/api/search" : "/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ message: apiMessage }),
+        body: JSON.stringify({ message: apiMessage, requester: signedInAs || "" }),
       });
 
       const j = await r.json().catch(() => ({}));
@@ -945,27 +945,11 @@ export default function Home() {
                     }}
                   >
                     {m.text === "__TYPING__" || m.text === "__SEARCHING__" || m.text === "__RECORDING__" ? (
-                      <span
-                        style={{ display: "inline-flex", alignItems: "center", gap: 10 }}
-                        aria-label={
-                          m.text === "__SEARCHING__"
-                            ? "Searching"
-                            : m.text === "__RECORDING__"
-                              ? "Recording"
-                              : "Thinking"
-                        }
-                      >
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }} aria-label="Working">
                         <span className="hp-typing">
                           <span />
                           <span />
                           <span />
-                        </span>
-                        <span style={{ fontSize: 13, fontWeight: 700, color: "rgba(17,24,39,0.78)" }}>
-                          {m.text === "__SEARCHING__"
-                            ? "Searching…"
-                            : m.text === "__RECORDING__"
-                              ? "Recording…"
-                              : "Thinking…"}
                         </span>
                       </span>
                     ) : (
@@ -1039,7 +1023,7 @@ export default function Home() {
                     textAlign: "center",
                   }}
                 >
-                  Powered by LumenAI
+                  Powered by <span style={{ fontWeight: 900 }}>LumenAI</span>
                 </div>
 
               </>
