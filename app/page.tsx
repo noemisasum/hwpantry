@@ -308,13 +308,16 @@ export default function Home() {
     let qty = extractQuantity(text);
 
     const isHktv = url.includes("hktvmall.com");
-    // If a HKTVMall URL is provided but no quantity is specified, default to 1.
-    if (isHktv && (!qty || qty <= 0)) qty = 1;
-    // Safety cap: avoid accidental huge quantities from copy/paste mistakes.
-    if (qty > 20) return null;
     if (url && isHktv) setPendingHktvUrl(url);
 
     const finalUrl = isHktv ? url : pendingHktvUrl;
+    const finalIsHktv = finalUrl.includes("hktvmall.com");
+
+    // If a HKTVMall URL is present (directly, or resolved from A/B/C), but no quantity is specified, default to 1.
+    if (finalIsHktv && (!qty || qty <= 0)) qty = 1;
+
+    // Safety cap: avoid accidental huge quantities from copy/paste mistakes.
+    if (qty > 20) return null;
     if (!finalUrl || !finalUrl.includes("hktvmall.com")) return null;
     if (!qty || qty <= 0) return null;
 
