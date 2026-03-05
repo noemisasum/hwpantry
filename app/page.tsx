@@ -753,7 +753,7 @@ export default function Home() {
                         }}
                       >
                         <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
-                          <div style={{ fontWeight: 900, fontSize: 13, paddingRight: 6 }}>
+                          <div style={{ fontWeight: 900, fontSize: 13, paddingRight: 6, minWidth: 0, overflow: "hidden" }}>
                             {title ? (
                               title
                             ) : url ? (
@@ -789,7 +789,7 @@ export default function Home() {
                           ) : null}
                         </div>
 
-                        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                        <div style={{ display: "flex", gap: 8, alignItems: "center", flexShrink: 0 }}>
                           <button
                             type="button"
                             disabled={isCancelled}
