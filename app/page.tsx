@@ -271,9 +271,16 @@ export default function Home() {
   }
 
   function extractQuantity(text: string) {
-    // Prefer explicit qty patterns: qty 2, x2, 2 packs
+    // Prefer explicit qty patterns: qty 2, Ax2, x2, 2 packs
     const m1 = text.match(/\b(?:qty|quantity)\s*[:=]?\s*(\d{1,3})\b/i);
     if (m1) return parseInt(m1[1], 10);
+
+    // Handle choice-button style inputs like: "Go with Ax2" / "A x 2" / "Bx3"
+    const mChoiceSpaced = text.match(/\b[ABC]\s*x\s*(\d{1,3})\b/i);
+    if (mChoiceSpaced) return parseInt(mChoiceSpaced[1], 10);
+    const mChoiceTight = text.match(/\b([ABC])x(\d{1,3})\b/i);
+    if (mChoiceTight) return parseInt(mChoiceTight[2], 10);
+
     const m2 = text.match(/\bx\s*(\d{1,3})\b/i);
     if (m2) return parseInt(m2[1], 10);
     const m3 = text.match(/\b(\d{1,3})\s*(?:packs?|cases?)\b/i);
@@ -427,7 +434,12 @@ export default function Home() {
     // Show a temporary recording bubble only if the message includes enough info.
     const maybeUrl = extractFirstUrl(text);
     const maybeQty = extractQuantity(text);
-    const shouldRecordNow = (maybeUrl.includes("hktvmall.com") && maybeQty > 0) || (!maybeUrl && pendingHktvUrl && maybeQty > 0);
+    const maybeChoice = extractChoiceLetter(text);
+    // Record bubble should show even if qty is omitted (we default qty=1),
+    // and for suggestion-choice flows (A/B/C) where the URL is resolved from pending suggestions.
+    const shouldRecordNow =
+      (maybeUrl.includes("hktvmall.com")) ||
+      (!maybeUrl && pendingHktvUrl && (maybeQty > 0 || Boolean(maybeChoice)));
 
     if (shouldRecordNow) {
       setMsgs((m) => [...m, { role: "assistant", text: "__RECORDING__" }]);

@@ -44,11 +44,15 @@ export async function POST(req: Request) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 35_000);
 
+  // Forward idempotency key if provided by the client.
+  const idemKey = req.headers.get("idempotency-key") || "";
+
   const upstream = await fetch(`${MAC_API_BASE_URL.replace(/\/+$/, "")}/order`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
       authorization: `Bearer ${MAC_API_TOKEN}`,
+      ...(idemKey ? { "idempotency-key": idemKey } : {}),
     },
     body: JSON.stringify({
       hktvmall_url,
