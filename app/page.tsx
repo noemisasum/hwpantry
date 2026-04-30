@@ -209,13 +209,25 @@ export default function Home() {
   }, [ordersOpen]);
 
   function parseHktTimestamp(s: string) {
-    // created_at comes back like "YYYY-MM-DD HH:MM:SS" (HKT). Interpret as +08:00.
-    const t = (s || "").trim();
-    if (!t) return NaN;
-    const iso = t.includes("T") ? t : t.replace(" ", "T");
+    // created_at may come back as:
+    // - "YYYY-MM-DD HH:MM:SS" (HKT)
+    // - an Excel/Google Sheets serial date number (days since 1899-12-30)
+    const raw = (s || "").trim();
+    if (!raw) return NaN;
+
+    // Handle numeric serial dates (e.g. 46087.71787)
+    // Excel/Sheets day 0 == 1899-12-30.
+    if (/^\d+(?:\.\d+)?$/.test(raw)) {
+      const days = Number(raw);
+      if (!Number.isFinite(days)) return NaN;
+      const epochMs = Date.UTC(1899, 11, 30, 0, 0, 0);
+      return epochMs + days * 24 * 60 * 60 * 1000;
+    }
+
+    // Handle timestamp strings (assume HKT when no tz provided)
+    const iso = raw.includes("T") ? raw : raw.replace(" ", "T");
     const withTz = /[zZ]|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}+08:00`;
-    const ms = Date.parse(withTz);
-    return ms;
+    return Date.parse(withTz);
   }
 
   function cutoffMsForHktMonthEnd(year: number, month1to12: number) {
