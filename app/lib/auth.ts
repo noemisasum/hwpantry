@@ -70,9 +70,19 @@ export function normalizeEmail(s: string) {
   return (s || "").trim().toLowerCase();
 }
 
-export function isAllowedEmail(email: string, allowedDomain?: string) {
+export function isAllowedEmail(email: string, allowedDomains?: string) {
   if (!email.includes("@")) return false;
-  if (!allowedDomain) return true;
-  const dom = email.split("@", 2)[1];
-  return dom === allowedDomain.toLowerCase();
+  if (!allowedDomains) return true;
+
+  const dom = email.split("@", 2)[1]?.toLowerCase();
+  if (!dom) return false;
+
+  // Allow a single domain (e.g. "mitrade.com") or a comma-separated list
+  // (e.g. "mitrade.com,tradingkey.com"). Whitespace is ignored.
+  const allow = allowedDomains
+    .split(",")
+    .map((d) => d.trim().toLowerCase())
+    .filter(Boolean);
+
+  return allow.includes(dom);
 }
