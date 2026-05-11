@@ -914,13 +914,13 @@ export default function Home() {
               >
                 <div style={{ fontWeight: 900, fontSize: 18, marginBottom: 6 }}>Sign in</div>
                 <div style={{ fontSize: 13, color: theme.subtext, marginBottom: 12 }}>
-                  Enter your @mitrade.com email for a one-time sign-in link.
+                  Enter your work email (@mitrade.com or @tradingkey.com) for a one-time sign-in link.
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 10 }}>
                   <input
                     value={authEmail}
                     onChange={(e) => setAuthEmail(e.target.value)}
-                    placeholder="you@mitrade.com"
+                    placeholder="you@mitrade.com / you@tradingkey.com"
                     style={{
                       width: "100%",
                       padding: "12px 12px",

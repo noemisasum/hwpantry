@@ -5,7 +5,10 @@ export const runtime = "edge";
 
 export async function POST(req: Request) {
   const AUTH_SESSION_SECRET = process.env.AUTH_SESSION_SECRET;
-  const AUTH_ALLOWED_DOMAIN = process.env.AUTH_ALLOWED_DOMAIN;
+  // Backwards compat:
+  // - AUTH_ALLOWED_DOMAIN: single domain (e.g. "mitrade.com")
+  // - AUTH_ALLOWED_DOMAINS: comma-separated domains (e.g. "mitrade.com,tradingkey.com")
+  const AUTH_ALLOWED_DOMAIN = process.env.AUTH_ALLOWED_DOMAINS || process.env.AUTH_ALLOWED_DOMAIN;
   const POSTMARK_SERVER_TOKEN = process.env.POSTMARK_SERVER_TOKEN;
   const POSTMARK_FROM_EMAIL = process.env.POSTMARK_FROM_EMAIL;
 
