@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
 
-export const runtime = "edge";
-
 function getSessionCookie(req: Request) {
   const cookie = req.headers.get("cookie") || "";
   const m = cookie.match(/(?:^|;\s*)hp_session=([^;]+)/);

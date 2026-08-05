@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 type Msg = {
@@ -538,7 +539,7 @@ export default function Home() {
         mm.push({ role: "assistant", text: reply });
         return mm;
       });
-    } catch (e: unknown) {
+    } catch {
       setMsgs((m) => {
         const mm = [...m];
         if (
@@ -599,9 +600,11 @@ export default function Home() {
                 overflow: "hidden",
               }}
             >
-              <img
+              <Image
                 src="/hwtech-logo.png"
                 alt="H&W"
+                width={220}
+                height={88}
                 style={{ width: 220, height: 88, objectFit: "contain" }}
               />
             </div>

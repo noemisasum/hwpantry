@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifyToken } from "@/app/lib/auth";
 
-export const runtime = "edge";
-
 export async function GET(req: Request) {
   const AUTH_SESSION_SECRET = process.env.AUTH_SESSION_SECRET;
   if (!AUTH_SESSION_SECRET) {
