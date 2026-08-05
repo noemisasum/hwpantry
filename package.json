@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "pages:build": "opennextjs-cloudflare build"
+    "pages:build": "opennextjs-cloudflare build --config wrangler.open-next.jsonc && cp .open-next/worker.js .open-next/assets/_worker.js"
   },
   "dependencies": {
     "next": "^16.3.0",
