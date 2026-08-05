@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAllowedEmail, normalizeEmail, signToken } from "@/app/lib/auth";
 
-export const runtime = "edge";
-
 export async function POST(req: Request) {
   const AUTH_SESSION_SECRET = process.env.AUTH_SESSION_SECRET;
   // Backwards compat:
