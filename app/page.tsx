@@ -1,5 +1,7 @@
 "use client";
 
+import { orderCycle } from "./lib/order-cycle";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 
 type Msg = {
@@ -96,15 +98,18 @@ function nextUpcomingFirstWednesdayHKT(now = new Date()) {
 }
 
 function monthlyCutoffText(now = new Date()) {
+  const cycle = orderCycle(now);
   const { y, m } = getHKTDateParts(now);
-  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  if (y === 2026 && m === 12 && cycle.month === "2027-01") {
+    return "December closed · Requests from 22 Dec count toward January 2027 (one-off)";
+  }
   const fmt = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Hong_Kong",
     day: "2-digit",
     month: "short",
     year: "numeric",
   });
-  const dt = new Date(Date.UTC(y, m - 1, lastDay));
+  const dt = new Date(cycle.end - 1);
   return `${fmt.format(dt)}, 23:59 (HKT)`;
 }
 
@@ -230,27 +235,12 @@ export default function Home() {
     return Date.parse(withTz);
   }
 
-  function cutoffMsForHktMonthEnd(year: number, month1to12: number) {
-    // Cutoff is month-end 23:59 HKT == 15:59 UTC
-    const lastDay = new Date(Date.UTC(year, month1to12, 0)).getUTCDate();
-    return Date.UTC(year, month1to12 - 1, lastDay, 15, 59, 0);
-  }
-
   const cycleOrders = useMemo(() => {
-    const { y, m } = getHKTDateParts(new Date());
-    const currCutoff = cutoffMsForHktMonthEnd(y, m);
-    let py = y;
-    let pm = m - 1;
-    if (pm <= 0) {
-      pm = 12;
-      py -= 1;
-    }
-    const prevCutoff = cutoffMsForHktMonthEnd(py, pm);
-
+    const cycle = orderCycle();
     return (orders || []).filter((o) => {
       const ms = parseHktTimestamp(String(o?.created_at || ""));
       if (!Number.isFinite(ms)) return false;
-      return ms > prevCutoff && ms <= currCutoff;
+      return ms >= cycle.start && ms < cycle.end;
     });
   }, [orders]);
 
@@ -345,7 +335,7 @@ export default function Home() {
     const t = setTimeout(() => ctrl.abort(), 20_000);
     setIsRecording(true);
 
-    const month = new Date().toISOString().slice(0, 7); // YYYY-MM
+    const month = orderCycle().month; // Effective month, including one-off cutoffs
     const idemKey = `${signedInAs || ""}|${finalUrl}|${qty}|${month}`;
 
     try {
