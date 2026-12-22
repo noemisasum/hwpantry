@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "pages:build": "next build && npx @cloudflare/next-on-pages"
+    "pages:build": "next build && npx @cloudflare/next-on-pages && node scripts/prepare-pages-output.mjs"
   },
   "dependencies": {
     "next": "15.5.2",
