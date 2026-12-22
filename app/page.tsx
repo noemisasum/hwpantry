@@ -2,7 +2,7 @@
 
 import { orderCycle } from "./lib/order-cycle";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Msg = {
   role: "assistant" | "user";
@@ -163,26 +163,41 @@ export default function Home() {
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [ordersErr, setOrdersErr] = useState<string>("");
 
-  async function loadOrders() {
-    if (ordersLoading) return;
+  const ordersRequest = useRef<AbortController | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+
+  const loadOrders = useCallback(async () => {
+    // A ref, unlike captured React state, prevents overlapping polls/clicks.
+    if (ordersRequest.current) return false;
+    const controller = new AbortController();
+    ordersRequest.current = controller;
+    const timer = setTimeout(() => controller.abort(new DOMException("Request timed out", "TimeoutError")), 20_000);
     setOrdersLoading(true);
     setOrdersErr("");
     try {
-      const r = await fetch("/api/orders?limit=200", { method: "GET" });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) {
-        setOrdersErr(j?.error || "Failed to load orders");
-        setOrders([]);
-        return;
-      }
-      setOrders(Array.isArray(j?.orders) ? j.orders : []);
+      const r = await fetch("/api/orders?limit=200", { cache: "no-store", signal: controller.signal });
+      const j = await r.json();
+      if (r.status === 401) throw new Error("Your session has expired. Please sign out and sign in again.");
+      if (!r.ok) throw new Error(j?.error || "Requests are unavailable. Please retry.");
+      if (!Array.isArray(j?.orders)) throw new Error("Invalid requests response. Please retry.");
+      if (controller.signal.aborted) return false;
+      setOrders(j.orders);
+      return true;
     } catch (e: unknown) {
-      setOrdersErr(e instanceof Error ? e.message : String(e));
-      setOrders([]);
+      if (controller.signal.aborted && controller.signal.reason?.name !== "TimeoutError") return false;
+      setOrdersErr(controller.signal.reason?.name === "TimeoutError"
+        ? "Loading requests timed out. Please try Refresh again."
+        : e instanceof Error ? e.message : "Could not load requests. Please retry.");
+      // Keep the last successful list visible if a background refresh fails.
+      return false;
     } finally {
-      setOrdersLoading(false);
+      clearTimeout(timer);
+      if (ordersRequest.current === controller) {
+        ordersRequest.current = null;
+        setOrdersLoading(false);
+      }
     }
-  }
+  }, []);
 
   async function cancelOrder(request_id: string) {
     if (!request_id) return;
@@ -206,12 +221,22 @@ export default function Home() {
   }
 
   useEffect(() => {
-    if (!ordersOpen) return;
-    void loadOrders();
-    const id = setInterval(() => void loadOrders(), 8000);
-    return () => clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ordersOpen]);
+    if (!ordersOpen || !authed) return;
+    let closed = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const refresh = async () => {
+      const ok = await loadOrders();
+      // Poll only after completion, and leave failures visible for manual retry.
+      if (!closed && ok) timer = setTimeout(refresh, 30_000);
+    };
+    void refresh();
+    return () => {
+      closed = true;
+      clearTimeout(timer);
+      ordersRequest.current?.abort();
+      ordersRequest.current = null;
+    };
+  }, [ordersOpen, authed, loadOrders]);
 
   function parseHktTimestamp(s: string) {
     // created_at may come back as:
@@ -415,10 +440,25 @@ export default function Home() {
   }
 
   async function logout() {
+    if (signingOut) return;
+    setSigningOut(true);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10_000);
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
-    } finally {
+      const response = await fetch("/api/auth/logout", { method: "POST", signal: controller.signal });
+      if (!response.ok) throw new Error("Sign out failed. Please try again.");
+      ordersRequest.current?.abort();
+      setOrdersOpen(false);
+      setOrders([]);
+      setOrdersErr("");
+      setSignedInAs("");
+      setUiAlert("");
       setAuthed(false);
+    } catch {
+      setUiAlert("Could not sign out. Check your connection and try again.");
+    } finally {
+      clearTimeout(timer);
+      setSigningOut(false);
     }
   }
 
@@ -597,7 +637,7 @@ export default function Home() {
             </div>
 
             {authed ? (
-              <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <div style={{ display: "flex", flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: 10 }}>
                 {signedInAs ? (
                   <div style={{ fontSize: 12, color: theme.muted, whiteSpace: "nowrap" }}>
                     Signed in as{" "}
@@ -609,7 +649,12 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={logout}
+                  disabled={signingOut}
                   style={{
+                    flexShrink: 0,
+                    whiteSpace: "nowrap",
+                    minWidth: 88,
+                    minHeight: 40,
                     fontSize: 12,
                     color: "rgba(17,24,39,0.72)",
                     border: `1px solid ${theme.border}`,
@@ -619,7 +664,7 @@ export default function Home() {
                     cursor: "pointer",
                   }}
                 >
-                  Sign out
+                  {signingOut ? "Signing out…" : "Sign out"}
                 </button>
               </div>
             ) : null}
@@ -639,7 +684,7 @@ export default function Home() {
               padding: 16,
               zIndex: 50,
             }}
-            onClick={() => setOrdersOpen(false)}
+            onClick={() => { ordersRequest.current?.abort(); setOrdersOpen(false); }}
           >
             <div
               style={{
@@ -672,7 +717,8 @@ export default function Home() {
                 <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                   <button
                     type="button"
-                    onClick={loadOrders}
+                    onClick={() => void loadOrders()}
+                    disabled={ordersLoading}
                     style={{
                       fontSize: 12,
                       border: `1px solid ${theme.border}`,
@@ -686,7 +732,7 @@ export default function Home() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setOrdersOpen(false)}
+                    onClick={() => { ordersRequest.current?.abort(); setOrdersOpen(false); }}
                     style={{
                       fontSize: 12,
                       border: `1px solid ${theme.border}`,
@@ -708,15 +754,15 @@ export default function Home() {
                   </div>
                 ) : null}
 
-                {!ordersLoading && !cycleOrders.length ? (
+                {!ordersLoading && !ordersErr && !cycleOrders.length ? (
                   <div style={{ fontSize: 13, color: theme.subtext }}>No orders found for the current order cycle.</div>
                 ) : null}
 
                 {ordersLoading ? (
                   <div
                     style={{
-                      position: "absolute",
-                      inset: 0,
+                      position: "relative",
+                      padding: "16px 0",
                       background: "rgba(255,255,255,0.72)",
                       borderRadius: 12,
                       display: "grid",
